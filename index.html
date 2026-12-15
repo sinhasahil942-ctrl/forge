@@ -342,7 +342,13 @@ a{color:inherit;text-decoration:none;}
 .set-row.drop{margin-left:12px;}
 .set-row .idx.dropmark{color:var(--accent);font-size:14px;}
 .set-actions{display:flex;gap:22px;}
-.lib-row .rm-lib{color:var(--text-faint);font-size:16px;padding:0 6px;cursor:pointer;}
+.lib-row .n{flex:1;min-width:0;padding-right:8px;}
+.lib-row .acts{display:flex;gap:8px;flex-shrink:0;}
+.lib-row .rm-lib,.lib-row .ed-lib{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lib-row .rm-lib{color:#ff5a5f;background:rgba(255,90,95,.14);border:1px solid rgba(255,90,95,.45);}
+.lib-row .ed-lib{color:var(--accent);background:rgba(110,231,183,.12);border:1px solid rgba(110,231,183,.4);}
+.lib-row .rm-lib svg,.lib-row .ed-lib svg{width:20px;height:20px;}
+.lib-row .rm-lib:active,.lib-row .ed-lib:active{opacity:.6;}
 .lib-add{display:flex;gap:8px;margin:10px 0 4px;}
 .lib-add input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;}
 .add-set-btn{font-size:12px;font-weight:700;color:var(--accent);padding:8px 0 6px;}
@@ -522,6 +528,7 @@ const ICON = {
   chevLeft:`<svg viewBox="0 0 24 24" fill="none"><path d="M15 5L8 12L15 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   chevRight:`<svg viewBox="0 0 24 24" fill="none"><path d="M9 5L16 12L9 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   x:`<svg viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  pencil:`<svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   check:`<svg viewBox="0 0 24 24" fill="none"><path d="M5 13L10 18L19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   flame:`<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12 6 8 8 8 12.5C8 16 10 19 14 19C18 19 20 16 19.5 12C19.2 14 18 15.5 16.5 15.5C18 12 16 9.5 15 8C15.2 10 14 10.5 13.3 10C14 6.5 12 4 12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
   trophy:`<svg viewBox="0 0 24 24" fill="none"><path d="M7 4H17V10C17 13 15 15 12 15C9 15 7 13 7 10V4Z" stroke="currentColor" stroke-width="1.7"/><path d="M7 6H4V8C4 10 5.5 11 7 11" stroke="currentColor" stroke-width="1.7"/><path d="M17 6H20V8C20 10 18.5 11 17 11" stroke="currentColor" stroke-width="1.7"/><path d="M12 15V18M9 21H15M9 21C9 19.5 10 18 12 18C14 18 15 19.5 15 21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`,
@@ -1566,7 +1573,7 @@ function renderRing(pct){
 }
 
 /* ================= EXERCISES TAB ================= */
-let libShown=[];
+let libShown=[], libShownG=[];
 function libraryGroups(){
   const g={}; MUSCLES.forEach(m=>g[m]=[]);
   allExercises().forEach(e=>{ if(g[e.muscle]) g[e.muscle].push(e.name); });
@@ -1588,10 +1595,25 @@ function removeLibEx(k){
   if(!confirm('Remove "'+name+'" from your library? Workouts you already logged keep it.')) return;
   removeFromLibrary(name); render(); showToast('Removed');
 }
+function renameLibEx(k){
+  const old=libShown[k], g=libShownG[k]; if(!old) return;
+  let nn=prompt('Rename exercise', old); if(nn===null) return;
+  nn=nn.trim().replace(/\s+/g,' ');
+  if(!nn || nn===old) return;
+  if(norm(nn)!==norm(old) && visibleEntry(nn)){ showToast('"'+nn+'" already exists'); return; }
+  const ok=norm(old);
+  // 1) every logged workout (calendar, history, PRs) uses the new name
+  Object.values(state.workouts).forEach(w=>{ (w.exercises||[]).forEach(ex=>{ if(norm(ex.name)===ok) ex.name=nn; }); });
+  // 2) an unfinished workout draft
+  if(state.wizard && Array.isArray(state.wizard.exercises)) state.wizard.exercises.forEach(ex=>{ if(norm(ex.name)===ok) ex.name=nn; });
+  // 3) the library itself
+  removeFromLibrary(old); unhide(nn); state.customEx[nn]=g;
+  render(); showToast('Renamed');
+}
 function renderExercisesTab(){
   const s = computeStats(), edit=!!state.libEdit, lib=libraryGroups();
   const groups = MUSCLES.filter(m=>edit||lib[m].length);
-  libShown=[];
+  libShown=[]; libShownG=[];
   return `
   <div class="tab-header"><div class="tab-header-row"><div class="tab-title-group"><img class="tab-logo" src="${LOGO_DATA_URI}" alt="FORGE logo"><h1>Exercises</h1></div></div></div>
 
@@ -1606,14 +1628,14 @@ function renderExercisesTab(){
   </div>
 
   <div class="section-title"><h3>Exercise Library</h3><span class="see-all" onclick="toggleLibEdit()">${edit?'Done':'Edit'}</span></div>
-  ${edit?'<p style="color:var(--text-faint);font-size:12.5px;line-height:1.5;margin:-4px 0 6px">Remove exercises you never use, or add your own to any muscle. Adding a name that already exists under another muscle moves it.</p>':''}
+  ${edit?'<p style="color:var(--text-faint);font-size:12.5px;line-height:1.5;margin:-4px 0 6px">Tap the pencil to rename (also updates your workouts), the red ✕ to remove, or add your own to any muscle. Adding a name that already exists under another muscle moves it.</p>':''}
   <div class="dashboard-grid">
     ${groups.map(g=>`
       <div class="lib-group">
         <h4>${g}</h4>
         ${lib[g].map(n=>{
           const pr = s.prs.find(p=>p.name===n);
-          if(edit){ libShown.push(n); return `<div class="lib-row"><span class="n">${esc(n)}</span><span class="rm-lib" onclick="removeLibEx(${libShown.length-1})">${ICON.x}</span></div>`; }
+          if(edit){ libShown.push(n); libShownG.push(g); const ix=libShown.length-1; return `<div class="lib-row"><span class="n">${esc(n)}</span><span class="acts"><span class="ed-lib" onclick="renameLibEx(${ix})" aria-label="Rename">${ICON.pencil}</span><span class="rm-lib" onclick="removeLibEx(${ix})" aria-label="Remove">${ICON.x}</span></span></div>`; }
           return `<div class="lib-row"><span class="n">${esc(n)}</span><span class="best ${pr?'has':''}">${pr?prText(pr):'—'}</span></div>`;
         }).join('')}
         ${edit?`<div class="lib-add"><input id="lib-in-${g}" type="text" placeholder="Add to ${g}…" onkeydown="if(event.key==='Enter')addLibEx('${g}')"><button class="btn btn-ghost" onclick="addLibEx('${g}')">Add</button></div>`:''}
