@@ -334,6 +334,17 @@ a{color:inherit;text-decoration:none;}
 .set-row .rm-set{color:var(--text-faint);font-size:16px;text-align:center;}
 .set-labels{display:grid;grid-template-columns:26px 1fr 1fr 26px;gap:8px;margin-bottom:6px;}
 .set-labels span{font-size:9.5px;color:var(--text-faint);text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+.wiz-exercise.ss{border-left:3px solid var(--accent);}
+.ss-link{display:block;width:max-content;margin:-4px auto 8px;font-size:11.5px;font-weight:700;color:var(--text-dim);border:1px dashed var(--border-strong);border-radius:999px;padding:6px 14px;}
+.ss-link.on{color:var(--accent);border:1px solid var(--accent);background:var(--accent-dim);}
+.ss-tag{font-size:10px;font-weight:800;letter-spacing:.06em;color:#08090a;background:var(--accent);border-radius:5px;padding:2px 6px;margin-left:6px;}
+.exercise-row.ss{border-left:3px solid var(--accent);padding-left:10px;}
+.set-row.drop{margin-left:12px;}
+.set-row .idx.dropmark{color:var(--accent);font-size:14px;}
+.set-actions{display:flex;gap:22px;}
+.lib-row .rm-lib{color:var(--text-faint);font-size:16px;padding:0 6px;cursor:pointer;}
+.lib-add{display:flex;gap:8px;margin:10px 0 4px;}
+.lib-add input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px;}
 .add-set-btn{font-size:12px;font-weight:700;color:var(--accent);padding:8px 0 6px;}
 .add-exercise-btn{
   width:100%;border:1.5px dashed var(--border-strong);border-radius:15px;padding:15px;text-align:center;
@@ -535,20 +546,129 @@ const ICON = {
 };
 
 /* ---------------- Data ---------------- */
-const TYPES = ['Chest','Back','Shoulders','Arms','Legs','Push','Pull','Full Body','Cardio','Other'];
-const TYPE_ICON = {Chest:'dumbbell',Back:'dumbbell',Shoulders:'dumbbell',Arms:'dumbbell',Legs:'dumbbell',Push:'bolt',Pull:'bolt','Full Body':'layers',Cardio:'route',Other:'sparkle'};
-const LIBRARY = {
-  Chest:['Bench Press','Incline Dumbbell Press','Cable Fly','Chest Press','Push Ups'],
-  Back:['Deadlift','Lat Pulldown','Barbell Row','Seated Cable Row','Pull Ups'],
-  Shoulders:['Overhead Press','Lateral Raise','Front Raise','Face Pull','Arnold Press'],
-  Arms:['Barbell Curl','Hammer Curl','Tricep Pushdown','Skull Crushers','Preacher Curl'],
-  Legs:['Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Calf Raise'],
-  Push:['Bench Press','Overhead Press','Tricep Pushdown','Incline Dumbbell Press'],
-  Pull:['Deadlift','Barbell Row','Lat Pulldown','Barbell Curl'],
-  'Full Body':['Squat','Deadlift','Bench Press','Overhead Press'],
-  Cardio:['Treadmill Run','Rowing Machine','Cycling','Jump Rope'],
-  Other:[]
+/* ---------------- Muscle & exercise database ---------------- */
+const MUSCLES = ['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Abs','Quads','Hamstrings','Glutes','Calves','Cardio'];
+const PICK_MUSCLES = [...MUSCLES,'Full Body'];
+const TYPE_ICON = {Cardio:'route','Full Body':'layers'};
+const EX_DB = {
+  Chest:['Bench Press','Incline Bench Press','Decline Bench Press','Dumbbell Bench Press','Incline Dumbbell Press','Chest Press','Smith Machine Bench Press','Cable Fly','Dumbbell Fly','Pec Deck','Cable Crossover','Push Ups','Chest Dips'],
+  Back:['Deadlift','Lat Pulldown','Pull Ups','Chin Ups','Barbell Row','Dumbbell Row','Seated Cable Row','T-Bar Row','Chest Supported Row','Machine Row','Straight Arm Pulldown','Back Extension','Rack Pull','Barbell Shrug','Dumbbell Shrug'],
+  Shoulders:['Overhead Press','Dumbbell Shoulder Press','Machine Shoulder Press','Arnold Press','Lateral Raise','Cable Lateral Raise','Machine Lateral Raise','Front Raise','Rear Delt Fly','Reverse Pec Deck','Face Pull','Upright Row','Landmine Press'],
+  Biceps:['Barbell Curl','Dumbbell Curl','Hammer Curl','Preacher Curl','Incline Dumbbell Curl','Concentration Curl','Cable Curl','EZ Bar Curl','Spider Curl','Bayesian Curl'],
+  Triceps:['Tricep Pushdown','Rope Pushdown','Skull Crushers','Overhead Tricep Extension','Cable Overhead Extension','Close Grip Bench Press','Tricep Dips','Bench Dips','Tricep Kickback','Diamond Push Ups'],
+  Forearms:['Wrist Curl','Reverse Wrist Curl','Reverse Curl','Farmers Walk','Plate Pinch','Dead Hang'],
+  Abs:['Crunches','Cable Crunch','Hanging Leg Raise','Leg Raise','Plank','Side Plank','Russian Twist','Ab Wheel Rollout','Sit Ups','Bicycle Crunch','Woodchopper'],
+  Quads:['Squat','Front Squat','Hack Squat','Smith Machine Squat','Leg Press','Leg Extension','Walking Lunges','Bulgarian Split Squat','Goblet Squat','Step Ups'],
+  Hamstrings:['Romanian Deadlift','Stiff Leg Deadlift','Leg Curl','Seated Leg Curl','Lying Leg Curl','Good Morning','Nordic Curl'],
+  Glutes:['Hip Thrust','Glute Bridge','Cable Kickback','Glute Kickback Machine','Hip Abduction','Frog Pump','Cable Pull Through'],
+  Calves:['Calf Raise','Standing Calf Raise','Seated Calf Raise','Leg Press Calf Raise','Donkey Calf Raise'],
+  Cardio:['Treadmill Run','Walking','Cycling','Rowing Machine','Jump Rope','Stair Climber','Elliptical','Swimming','HIIT','Sprints']
 };
+const EX_ALIASES = {
+  'Lateral Raise':['bilateral raise','side raise','side lateral raise','dumbbell lateral raise','lat raise'],
+  'Dumbbell Curl':['bicep curl','biceps curl','db curl','alternate curl','dumbbell bicep curl','alternating curl'],
+  'Barbell Curl':['bb curl','barbell bicep curl'],
+  'Hammer Curl':['dumbbell hammer curl'],
+  'Tricep Pushdown':['triceps pushdown','pushdown','cable pushdown','pressdown'],
+  'Skull Crushers':['skullcrusher','lying tricep extension','french press'],
+  'Overhead Tricep Extension':['tricep extension','overhead extension'],
+  'Bench Press':['barbell bench press','flat bench','bb bench'],
+  'Overhead Press':['military press','ohp','barbell shoulder press','standing press'],
+  'Dumbbell Shoulder Press':['db shoulder press','shoulder press'],
+  'Push Ups':['pushup','press up'],
+  'Pull Ups':['pullup'],
+  'Lat Pulldown':['lat pull down','pulldown'],
+  'Squat':['back squat','barbell squat'],
+  'Rear Delt Fly':['reverse fly','rear delt raise','bent over raise','rear delt'],
+  'Hip Thrust':['barbell hip thrust'],
+  'Romanian Deadlift':['rdl'],
+  'Crunches':['crunch','ab crunch'],
+  'Pec Deck':['machine fly','chest fly machine'],
+  'Dumbbell Fly':['db fly','chest fly'],
+  'Wrist Curl':['forearm curl'],
+  'Treadmill Run':['running','run','jogging','treadmill'],
+  'Walking':['walk','treadmill walk'],
+  'Leg Curl':['hamstring curl'],
+  'Calf Raise':['calf raises'],
+  'Barbell Row':['bent over row','bb row'],
+};
+const GUESS_RULES = [
+  [/wrist|reverse curl|farmer|grip|forearm|pinch|dead hang/,'Forearms'],
+  [/leg curl|hamstring|romanian|rdl|stiff|good morning|nordic/,'Hamstrings'],
+  [/squat|leg press|leg extension|lunge|hack|step.?up|wall sit/,'Quads'],
+  [/glute|hip thrust|bridge|abduct|pull through|frog/,'Glutes'],
+  [/calf|calves|tibialis/,'Calves'],
+  [/curl/,'Biceps'],
+  [/tricep|pushdown|pressdown|skull|dips?\b|kickback|close.?grip/,'Triceps'],
+  [/crunch|plank|sit.?up|leg raise|\babs?\b|core|twist|wheel|hollow|woodchop|v.?up/,'Abs'],
+  [/lateral|side raise|bilateral|front raise|shoulder|military|overhead press|arnold|rear delt|reverse fly|face pull|upright|delt/,'Shoulders'],
+  [/bench|chest|fly|flye|\bpec|push.?up|crossover|incline press/,'Chest'],
+  [/treadmill|running|\brun\b|jog|cycl|bike|elliptical|rowing machine|skipping|jump rope|swim|stair|sprint|hiit|walk/,'Cardio'],
+  [/row|pulldown|pull.?down|pull.?up|chin.?up|\blat\b|deadlift|back ext|shrug|pullover|trap/,'Back'],
+];
+const stem=w=>w.length>3?w.replace(/s$/,''):w;
+function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(Boolean).map(stem).join(' '); }
+const LIBRARY={}; MUSCLES.forEach(m=>LIBRARY[m]=EX_DB[m]);
+const EX_INDEX=[]; MUSCLES.forEach(m=>EX_DB[m].forEach(n=>EX_INDEX.push({name:n,muscle:m,key:norm(n),alt:(EX_ALIASES[n]||[]).map(norm)})));
+const hasN=v=>v!==''&&v!=null&&!isNaN(v);
+const hv=v=>hasN(v)?v:'';
+const cn=v=>hasN(v)?Number(v):null;
+function fmtSet(s,isCardio){
+  if(isCardio) return hasN(s.duration)?s.duration+'m':'—';
+  const w=hasN(s.weight), r=hasN(s.reps);
+  const t = w&&r ? s.weight+'kg×'+s.reps : w ? s.weight+'kg' : r ? s.reps+' reps' : '—';
+  return (s.drop?'↓ ':'')+t;
+}
+function prText(pr){ return pr.weight+'kg'+(hasN(pr.reps)?' × '+pr.reps:''); }
+function isSS(list,i){ return (i>0&&!!list[i-1].ssNext) || (!!list[i].ssNext && i<list.length-1); }
+function exactEntry(name){
+  const k=norm(name); if(!k) return null;
+  const c=Object.keys(state.customEx).find(n=>norm(n)===k);
+  if(c) return {name:c,muscle:state.customEx[c],key:k,alt:[]};
+  return EX_INDEX.find(x=>x.key===k||x.alt.includes(k))||null;
+}
+function visibleEntry(name){
+  const k=norm(name); if(!k) return null;
+  return allExercises().find(x=>x.key===k||x.alt.includes(k))||null;
+}
+function guessMuscle(name){ const t=String(name||'').toLowerCase(); for(const [re,m] of GUESS_RULES) if(re.test(t)) return m; return null; }
+function muscleOf(name){ const e=exactEntry(name); return e?e.muscle:(guessMuscle(name)||'Other'); }
+function exMuscle(ex){ return ex.muscle||muscleOf(ex.name); }
+function exerciseMuscles(list){ return [...new Set((list||[]).map(exMuscle))].filter(m=>m&&m!=='Other'); }
+function muscleLabel(a){ return a.length<=3?a.join(' + '):a.slice(0,2).join(' + ')+' +'+(a.length-2); }
+function isHidden(name){ const k=norm(name); return state.hiddenEx.some(n=>norm(n)===k); }
+function unhide(name){ const k=norm(name); state.hiddenEx=state.hiddenEx.filter(n=>norm(n)!==k); }
+function allExercises(){
+  const ck=Object.keys(state.customEx).map(norm);
+  const out=EX_INDEX.filter(e=>!isHidden(e.name) && !ck.includes(e.key));
+  Object.entries(state.customEx).forEach(([n,m])=>{ const b=EX_INDEX.find(x=>x.key===norm(n)); out.push({name:n,muscle:m,key:norm(n),alt:b?b.alt:[]}); });
+  return out;
+}
+function removeFromLibrary(name){
+  const k=norm(name);
+  Object.keys(state.customEx).forEach(n=>{ if(norm(n)===k) delete state.customEx[n]; });
+  if(!isHidden(name)) state.hiddenEx.push(name);
+}
+/* Every exercise you have logged shows up in the library (unless you removed it) */
+function syncLibraryFromWorkouts(){
+  Object.values(state.workouts).forEach(w=>{
+    (w.exercises||[]).forEach(ex=>{
+      if(!ex.name || isHidden(ex.name) || visibleEntry(ex.name)) return;
+      const m=exMuscle(ex);
+      if(m && m!=='Other') state.customEx[ex.name]=m;
+    });
+  });
+}
+function searchExercises(q,exclude){
+  const t=norm(q).split(' ').filter(Boolean); if(!t.length) return [];
+  const full=t.join(' ');
+  return allExercises().filter(e=>!exclude.includes(e.name)).map(e=>{
+    let best=0;
+    for(const h of [e.key,...e.alt]) if(t.every(x=>h.includes(x))) best=Math.max(best, h===full?4:h.startsWith(t[0])?3:2);
+    if(!best && t.every(x=>norm(e.muscle).includes(x))) best=1;
+    return {e,best};
+  }).filter(x=>x.best>0).sort((a,b)=>b.best-a.best||a.e.name.localeCompare(b.e.name)).map(x=>x.e).slice(0,30);
+}
 const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -594,6 +714,9 @@ const state = {
   screen:'setup',           // setup | app
   setupDone:false,
   food:[],
+  gymbook:{},
+  customEx:{},
+  hiddenEx:[],
   weights:{},                // dateKey -> kg
   authMode:'login',
   setupStep:0,
@@ -726,8 +849,9 @@ function computeStats(){
     v.exercises.forEach(ex=>{
       if(ex.isCardio) return;
       ex.sets.forEach(s=>{
-        if(!prMap[ex.name] || s.weight > prMap[ex.name].weight){
-          prMap[ex.name] = {weight:s.weight, reps:s.reps, date:k};
+        if(!hasN(s.weight)) return;
+        if(!prMap[ex.name] || Number(s.weight) > prMap[ex.name].weight){
+          prMap[ex.name] = {weight:Number(s.weight), reps:cn(s.reps), date:k};
         }
       });
     });
@@ -739,10 +863,18 @@ function computeStats(){
 }
 
 /* ---------------- Render Root ---------------- */
+let lastScrollKey='';
 function render(){
   const el = document.getElementById('screen');
+  const key=state.screen+'|'+state.activeTab+'|'+(state.modal?state.modal.kind+'|'+(state.wizard?state.wizard.step:''):'');
+  const sb=document.querySelector('.sheet-body'), sbTop=sb?sb.scrollTop:0, pageTop=window.scrollY;
   if(state.screen==='setup') el.innerHTML = renderSetup();
   else el.innerHTML = renderApp();
+  if(key===lastScrollKey){
+    const nb=document.querySelector('.sheet-body'); if(nb) nb.scrollTop=sbTop;
+    window.scrollTo(0,pageTop);
+  }
+  lastScrollKey=key;
   syncBackButton();
   save();
 }
@@ -998,7 +1130,7 @@ function renderDayModal(key){
     return head + `<div class="sheet-body">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
         <span class="status-pill done">${ICON.check} Completed</span>
-        <span class="badge badge-muted">${entry.workoutType}</span>
+        <span class="badge badge-muted">${esc(entry.workoutType)}</span>
       </div>
       <div class="h-display" style="font-size:26px;margin-bottom:2px;">${esc(entry.name)}</div>
       <div style="display:flex;align-items:center;gap:10px;color:var(--text-faint);font-size:12.5px;font-weight:600;">
@@ -1007,21 +1139,21 @@ function renderDayModal(key){
         <span>Rating: <span style="color:var(--accent)">${entry.rating}/10</span></span>
       </div>
       ${(entry.gym || (entry.startTime && entry.endTime)) ? `<div style="display:flex;align-items:center;gap:14px;margin-top:8px;color:var(--text-dim);font-size:12.5px;font-weight:600;flex-wrap:wrap;">
-        ${entry.gym ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.pin}${(GYMS.find(g=>g.id===entry.gym)||{}).name || 'Gym'}</span>` : ''}
+        ${entry.gym ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.pin}${esc(gymName(entry.gym)||'Gym')}</span>` : ''}
         ${entry.startTime && entry.endTime ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.clock}${fmtTime(entry.startTime)} – ${fmtTime(entry.endTime)}</span>` : ''}
       </div>` : ''}
 
       <div class="stat-grid stat-grid-3">
-        <div class="box"><div class="v">${fmtDuration(entry.duration)}</div><div class="l">Duration</div></div>
+        <div class="box"><div class="v">${entry.startTime&&entry.endTime&&entry.duration!=null?fmtDuration(entry.duration):'—'}</div><div class="l">Duration</div></div>
         <div class="box"><div class="v">${entry.exercises.length}</div><div class="l">Exercises</div></div>
         <div class="box"><div class="v">${entry.setsCount}</div><div class="l">Sets</div></div>
       </div>
 
       <div class="section-title" style="margin-top:8px"><h3 style="font-size:16px">Exercises</h3></div>
-      <div>${entry.exercises.map(ex=>`
-        <div class="exercise-row">
-          <div><div class="name">${esc(ex.name)}</div>
-          <div class="meta">${ex.isCardio ? ex.sets.map(s=>s.duration+'m').join(' · ') : ex.sets.map(s=>s.weight+'kg×'+s.reps).join(' · ')}</div></div>
+      <div>${entry.exercises.map((ex,ei)=>`
+        <div class="exercise-row ${isSS(entry.exercises,ei)?'ss':''}">
+          <div><div class="name">${esc(ex.name)} <span style="font-size:10.5px;font-weight:700;color:var(--accent);margin-left:6px;letter-spacing:.04em">${exMuscle(ex).toUpperCase()}</span>${isSS(entry.exercises,ei)?'<span class="ss-tag">SUPERSET</span>':''}</div>
+          <div class="meta">${ex.sets.map(x=>fmtSet(x,ex.isCardio)).join(' · ')}</div></div>
         </div>`).join('')}
       </div>
       ${entry.notes ? `<div class="divider"></div><div style="font-size:13px;color:var(--text-dim);line-height:1.5;">"${esc(entry.notes)}"</div>` : ''}
@@ -1073,7 +1205,7 @@ function startWizard(key){
     if(!confirm('You have an unfinished workout on '+fmtDate(state.wizard.date)+'. Discard it?')) return;
   }
   state.wizard = {
-    date:key, step:'type', type:null, name:'', exercises:[], intensity:'Medium', rating:7, notes:'',
+    date:key, step:'type', muscles:[], nameAuto:true, exQuery:'', browse:null, name:'', exercises:[], intensity:'Medium', rating:7, notes:'',
     showPicker:false, customText:'', startTime:'', endTime:'', gym:null, gymQuery:''
   };
   state.modal = {kind:'wizard', date:key};
@@ -1083,7 +1215,7 @@ function editWorkout(key){
   if(state.wizard && state.wizard.date!==key && !confirm('You have an unfinished workout on '+fmtDate(state.wizard.date)+'. Discard it?')) return;
   if(!state.wizard || state.wizard.date!==key){
     const e=JSON.parse(JSON.stringify(state.workouts[key]));
-    state.wizard={date:key, editing:true, step:'details', type:e.workoutType, name:e.name, exercises:e.exercises,
+    state.wizard={date:key, editing:true, step:'details', muscles:(e.muscles||exerciseMuscles(e.exercises)).slice(0,2), nameAuto:false, exQuery:'', browse:null, name:e.name, exercises:e.exercises,
       intensity:e.intensity, rating:e.rating, notes:e.notes||'', showPicker:false, customText:'',
       startTime:e.startTime||'', endTime:e.endTime||'', gym:e.gym||null, gymQuery:''};
   }
@@ -1093,29 +1225,30 @@ function editWorkout(key){
 function renderWizard(){
   const w = state.wizard;
   const head = `<div class="sheet-head">
-    <h2>${w.step==='type'?'Workout Type': w.step==='exercises' ? esc(w.name||'Exercises') : 'Finish Up'}</h2>
+    <h2>${w.step==='type'?'Muscle Groups': w.step==='exercises' ? esc(w.name||'Exercises') : 'Finish Up'}</h2>
     <button class="icon-btn" onclick="closeModal()">${ICON.x}</button>
   </div>`;
 
   if(w.step==='type'){
     return head + `<div class="sheet-body">
-      <p style="color:var(--text-faint);font-size:13px;margin-bottom:14px;">What did you train on ${fmtDate(w.date).split(',')[0]}?</p>
+      <p style="color:var(--text-faint);font-size:13px;line-height:1.5;margin-bottom:14px;">What are you training on ${fmtDate(w.date).split(',')[0]}? Pick up to 2 muscle groups. You can still add any exercise.</p>
       <div class="type-grid">
-        ${TYPES.map(t=>`
-          <button class="type-card ${w.type===t?'active':''}" onclick="pickType('${t}')">
-            ${ICON[TYPE_ICON[t]]}<span>${t}</span>
+        ${PICK_MUSCLES.map(t=>`
+          <button class="type-card ${w.muscles.includes(t)?'active':''}" onclick="toggleMuscle('${t}')">
+            ${ICON[TYPE_ICON[t]||'dumbbell']}<span>${t}</span>
           </button>`).join('')}
       </div>
-    </div>`;
+    </div>
+    <div class="sheet-foot"><button class="btn btn-primary btn-block" ${w.muscles.length?'':'disabled'} onclick="muscleContinue()">Continue</button></div>`;
   }
 
   if(w.step==='exercises'){
     return head + `<div class="sheet-body">
       <div class="field" style="margin-bottom:16px;">
         <label>Workout Name</label>
-        <input type="text" value="${esc(w.name)}" oninput="state.wizard.name=this.value">
+        <input type="text" value="${esc(w.name)}" oninput="state.wizard.name=this.value;state.wizard.nameAuto=false">
       </div>
-      ${w.exercises.map((ex,i)=>renderExerciseCard(ex,i)).join('')}
+      ${w.exercises.map((ex,i)=>(i>0?`<div class="ss-link ${w.exercises[i-1].ssNext?'on':''}" onclick="toggleSuperset(${i-1})">${w.exercises[i-1].ssNext?'✓ Superset with the one above (tap to unlink)':'+ Superset with the one above'}</div>`:'')+renderExerciseCard(ex,i)).join('')}
       ${w.showPicker ? renderPicker() : `<button class="add-exercise-btn" onclick="state.wizard.showPicker=true;render()">${ICON.plus} Add Exercise</button>`}
     </div>
     <div class="sheet-foot">
@@ -1138,7 +1271,7 @@ function renderWizard(){
       <label>Gym / Location</label>
       <button class="gym-select-btn" onclick="openGymPicker()">
         ${ICON.pin}
-        <span>${w.gym ? (GYMS.find(g=>g.id===w.gym)||{}).name || 'Select a gym' : 'Select a gym'}</span>
+        <span>${esc(w.gym ? (gymName(w.gym)||'Select a gym') : 'Select a gym')}</span>
         ${ICON.chevRight}
       </button>
     </div>
@@ -1171,67 +1304,107 @@ function onWizTimeChange(which, val){
 }
 function wizDurationLabel(){
   const w = state.wizard;
-  if(!w.startTime || !w.endTime) return 'Set both times to calculate duration automatically';
+  if(!w.startTime || !w.endTime) return 'Optional. Leave blank and duration shows as —';
   return 'Duration: '+fmtDuration(computeDurationMinutes(w.startTime, w.endTime));
 }
-function pickType(t){
-  state.wizard.type = t;
-  if(!state.wizard.name || TYPES.some(x=>state.wizard.name===x+' Day')) state.wizard.name = t+' Day';
-  state.wizard.step = 'exercises';
+function toggleMuscle(t){
+  const w=state.wizard;
+  if(w.muscles.includes(t)) w.muscles=w.muscles.filter(x=>x!==t);
+  else if(t==='Full Body') w.muscles=['Full Body'];
+  else {
+    w.muscles=w.muscles.filter(x=>x!=='Full Body');
+    if(w.muscles.length>=2){ showToast('Pick up to 2. Tap one to remove it.'); return; }
+    w.muscles.push(t);
+  }
   render();
+}
+function muscleContinue(){
+  const w=state.wizard;
+  if(w.nameAuto) w.name=w.muscles.join(' + ')+' Day';
+  w.browse=null; w.step='exercises'; render();
 }
 function renderExerciseCard(ex,i){
   const isCardio = ex.isCardio;
-  return `<div class="wiz-exercise">
-    <div class="ex-head"><span class="name">${esc(ex.name)}</span><span class="rm" onclick="removeExercise(${i})">${ICON.x}</span></div>
-    ${lastSets(ex.name,isCardio)?`<div style="font-size:11.5px;color:var(--text-faint);margin-bottom:8px">Last time: ${lastSets(ex.name,isCardio).map(s=>isCardio?s.duration+'m':s.weight+'kg×'+s.reps).join(' · ')}</div>`:''}
+  return `<div class="wiz-exercise ${isSS(state.wizard.exercises,i)?'ss':''}">
+    <div class="ex-head"><span class="name">${esc(ex.name)}${isSS(state.wizard.exercises,i)?'<span class="ss-tag">SUPERSET</span>':''} <span style="font-size:10.5px;font-weight:700;color:var(--accent);margin-left:6px;letter-spacing:.04em">${exMuscle(ex).toUpperCase()}</span></span><span class="rm" onclick="removeExercise(${i})">${ICON.x}</span></div>
+    ${lastSets(ex.name,isCardio)?`<div style="font-size:11.5px;color:var(--text-faint);margin-bottom:8px">Last time: ${lastSets(ex.name,isCardio).map(s=>fmtSet(s,isCardio)).join(' · ')}</div>`:''}
     <div class="set-labels">
       <span>#</span><span>${isCardio?'Duration':'Weight'}</span><span>${isCardio?'':'Reps'}</span><span></span>
     </div>
-    ${ex.sets.map((s,si)=>`
-      <div class="set-row" style="${isCardio?'grid-template-columns:26px 1fr 26px':''}">
-        <span class="idx">${si+1}</span>
-        <input type="number" value="${isCardio?s.duration:s.weight}" oninput="updateSet(${i},${si},'${isCardio?'duration':'weight'}',this.value)">
-        ${isCardio?'':`<input type="number" value="${s.reps}" oninput="updateSet(${i},${si},'reps',this.value)">`}
+    ${(()=>{ let n=0; return ex.sets.map((s,si)=>{ if(!s.drop) n++; return `
+      <div class="set-row ${s.drop?'drop':''}" style="${isCardio?'grid-template-columns:26px 1fr 26px':''}">
+        <span class="idx ${s.drop?'dropmark':''}">${s.drop?'↓':n}</span>
+        <input type="number" inputmode="decimal" placeholder="${isCardio?'min':'kg'}" value="${hv(isCardio?s.duration:s.weight)}" oninput="updateSet(${i},${si},'${isCardio?'duration':'weight'}',this.value)">
+        ${isCardio?'':`<input type="number" inputmode="numeric" placeholder="reps" value="${hv(s.reps)}" oninput="updateSet(${i},${si},'reps',this.value)">`}
         <span class="rm-set" onclick="removeSet(${i},${si})">${ICON.x}</span>
-      </div>`).join('')}
-    <div class="add-set-btn" onclick="addSet(${i})">${ICON.plus} Add Set</div>
+      </div>`; }).join(''); })()}
+    <div class="set-actions">
+      <div class="add-set-btn" onclick="addSet(${i})">${ICON.plus} Add Set</div>
+      ${isCardio?'':`<div class="add-set-btn" onclick="addSet(${i},true)">↓ Add Drop Set</div>`}
+    </div>
   </div>`;
 }
+let exShown=[];
 function renderPicker(){
-  const w = state.wizard;
-  const already = w.exercises.map(e=>e.name);
-  const options = (LIBRARY[w.type]||[]).filter(n=>!already.includes(n));
+  const w=state.wizard;
   return `<div class="picker-panel">
-    <div class="picker-list">
-      ${options.map(n=>`<button class="chip" onclick="addExercise('${n.replace(/'/g,"\\'")}')">${n}</button>`).join('')}
-    </div>
-    <div class="picker-custom">
-      <input type="text" placeholder="Custom exercise name" oninput="state.wizard.customText=this.value">
-      <button class="btn btn-ghost" onclick="addCustomExercise()">Add</button>
-    </div>
+    <div class="gym-search" style="margin-bottom:12px">${ICON.search}<input type="text" placeholder="Search any exercise or muscle…" value="${esc(w.exQuery||'')}" oninput="onExSearch(this.value)"></div>
+    <div id="ex-results">${exResultsHTML()}</div>
+    <button class="btn-text" onclick="state.wizard.showPicker=false;render()">Close</button>
   </div>`;
 }
-function addExercise(name){
-  const isCardio = state.wizard.type==='Cardio';
-  state.wizard.exercises.push({
-    id:'w'+Date.now()+Math.random(), name, isCardio,
-    sets: lastSets(name,isCardio) || (isCardio ? [{duration:20}] : [{weight:20,reps:10}])
-  });
-  state.wizard.showPicker=false;
-  render();
+function exResultsHTML(){
+  const w=state.wizard, q=(w.exQuery||'').trim(), already=w.exercises.map(e=>e.name);
+  let list, head='';
+  if(q) list=searchExercises(q,already);
+  else {
+    const first=w.muscles.find(m=>MUSCLES.includes(m));
+    const cur=MUSCLES.includes(w.browse)?w.browse:(first||'Chest');
+    const order=[...w.muscles.filter(m=>MUSCLES.includes(m)),...MUSCLES.filter(m=>!w.muscles.includes(m))];
+    head='<div class="picker-list">'+order.map(m=>`<button class="chip ${m===cur?'active':''}" onclick="state.wizard.browse='${m}';refreshEx()">${m}</button>`).join('')+'</div>';
+    list=allExercises().filter(e=>e.muscle===cur && !already.includes(e.name));
+  }
+  exShown=list;
+  let html=head+'<div class="picker-list">'+(list.length?list.map((e,i)=>`<button class="chip" onclick="pickEx(${i})">${esc(e.name)}${q?`<span style="opacity:.6;font-size:11px;margin-left:6px">${e.muscle}</span>`:''}</button>`).join(''):`<span style="color:var(--text-faint);font-size:12.5px">${q?'No match in the database.':'Nothing left here. Search to add more.'}</span>`)+'</div>';
+  if(q.length>=2 && !visibleEntry(q)){
+    const g=guessMuscle(q), order=g?[g,...MUSCLES.filter(m=>m!==g)]:MUSCLES;
+    html+=`<div style="font-size:12.5px;color:var(--text-dim);line-height:1.5;margin:4px 0 8px">Not listed? Add "${esc(q)}" as a new exercise${g?' (looks like <b style="color:var(--accent)">'+g+'</b>)':''}. Which muscle?</div><div class="picker-list">`+order.map(m=>`<button class="chip ${m===g?'active':''}" onclick="addCustomEx('${m}')">${m}</button>`).join('')+'</div>';
+  }
+  return html;
 }
-function addCustomExercise(){
-  const name = (state.wizard.customText||'').trim();
+function refreshEx(){ const el=document.getElementById('ex-results'); if(el) el.innerHTML=exResultsHTML(); }
+function onExSearch(v){ state.wizard.exQuery=v; refreshEx(); }
+function pickEx(i){ const e=exShown[i]; if(e) addExercise(e.name,e.muscle); }
+function addCustomEx(m){
+  const name=(state.wizard.exQuery||'').trim().replace(/\b[a-z]/g,c=>c.toUpperCase());
   if(!name) return;
-  addExercise(name);
+  state.customEx[name]=m; unhide(name);
+  addExercise(name,m);
 }
-function removeExercise(i){ state.wizard.exercises.splice(i,1); render(); }
-function addSet(i){
-  const ex = state.wizard.exercises[i];
-  const last = ex.sets[ex.sets.length-1];
-  ex.sets.push(ex.isCardio ? {duration:last?last.duration:20} : {weight:last?last.weight:20, reps:last?last.reps:10});
+function addExercise(name,muscle){
+  muscle=muscle||muscleOf(name);
+  const isCardio=muscle==='Cardio';
+  state.wizard.exercises.push({
+    id:'w'+Date.now()+Math.random(), name, muscle, isCardio,
+    sets: [isCardio ? {duration:''} : {weight:'',reps:''}]
+  });
+  state.wizard.showPicker=false; state.wizard.exQuery='';
   render();
+  const cards=document.querySelectorAll('.wiz-exercise'), last=cards[cards.length-1];
+  if(last){ last.scrollIntoView({block:'nearest'}); const inp=last.querySelector('input'); if(inp) inp.focus({preventScroll:true}); }
+}
+function removeExercise(i){
+  const L=state.wizard.exercises;
+  if(i>0 && L[i-1].ssNext && !L[i].ssNext) L[i-1].ssNext=false;
+  L.splice(i,1); render();
+}
+function toggleSuperset(i){ const e=state.wizard.exercises[i]; e.ssNext=!e.ssNext; render(); }
+function addSet(i,drop){
+  const ex = state.wizard.exercises[i];
+  ex.sets.push(ex.isCardio ? {duration:''} : {weight:'', reps:'', ...(drop?{drop:true}:{})});
+  render();
+  const rows=document.querySelectorAll('.wiz-exercise')[i].querySelectorAll('.set-row'), r=rows[rows.length-1];
+  if(r){ r.scrollIntoView({block:'nearest'}); const inp=r.querySelector('input'); if(inp) inp.focus({preventScroll:true}); }
 }
 function removeSet(i,si){
   const ex = state.wizard.exercises[i];
@@ -1240,23 +1413,28 @@ function removeSet(i,si){
   render();
 }
 function updateSet(i,si,field,val){
-  state.wizard.exercises[i].sets[si][field] = parseFloat(val)||0;
+  const n=parseFloat(val);
+  state.wizard.exercises[i].sets[si][field] = (val===''||isNaN(n)) ? '' : n;
 }
 
 function saveWorkout(){
   const w = state.wizard;
   const setsCount = w.exercises.reduce((a,e)=>a+e.sets.length,0);
   const timedDuration = (w.startTime && w.endTime) ? computeDurationMinutes(w.startTime, w.endTime) : null;
-  const duration = timedDuration!==null ? timedDuration : (w.exercises.length*11 + setsCount*3);
+  const duration = timedDuration;
 
+  const muscles=[...new Set([...w.muscles.filter(m=>m!=='Full Body'||!w.exercises.length), ...exerciseMuscles(w.exercises)])];
+  const wt=muscles.length?muscleLabel(muscles):'Workout';
   state.workouts[w.date] = {
-    type:'workout', workoutType:w.type, name:w.name||(w.type+' Day'),
+    type:'workout', workoutType:wt, muscles, name:w.name||(wt+' Day'),
     intensity:w.intensity, rating:w.rating, notes:w.notes,
     startTime:w.startTime||null, endTime:w.endTime||null, gym:w.gym||null,
-    exercises:w.exercises, setsCount, duration
+    exercises:w.exercises.map((e,ix)=>({...e, muscle:exMuscle(e), ssNext:!!e.ssNext && ix<w.exercises.length-1,
+      sets:e.sets.map(x=>e.isCardio?{duration:cn(x.duration)}:{weight:cn(x.weight), reps:cn(x.reps), ...(x.drop?{drop:true}:{})})})), setsCount, duration
   };
   state.modal = w.editing ? {kind:'day', date:w.date} : {kind:'success', date:w.date};
   state.wizard = null;
+  syncLibraryFromWorkouts();
   render();
   if(w.editing) showToast('Workout updated');
 }
@@ -1269,17 +1447,17 @@ function renderSuccess(key){
       <h2>Workout Logged</h2>
       <p>Nice work — your calendar and stats are now up to date.</p>
       <div class="summary-card pop-in">
-        <div class="type">${entry.workoutType.toUpperCase()}</div>
+        <div class="type">${esc(entry.workoutType).toUpperCase()}</div>
         <div class="date">${fmtDate(key)}</div>
         <div class="rows">
-          <div class="r"><div class="v">${fmtDuration(entry.duration)}</div><div class="l">Duration</div></div>
+          <div class="r"><div class="v">${entry.startTime&&entry.endTime&&entry.duration!=null?fmtDuration(entry.duration):'—'}</div><div class="l">Duration</div></div>
           <div class="r"><div class="v">${entry.exercises.length}</div><div class="l">Exercises</div></div>
           <div class="r"><div class="v">${entry.setsCount}</div><div class="l">Sets</div></div>
           <div class="r"><div class="v">${entry.intensity}</div><div class="l">Intensity</div></div>
           <div class="r"><div class="v">${entry.rating}/10</div><div class="l">Rating</div></div>
         </div>
         ${(entry.gym || (entry.startTime && entry.endTime)) ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
-          ${entry.gym ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.pin}${(GYMS.find(g=>g.id===entry.gym)||{}).name||''}</div>` : ''}
+          ${entry.gym ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.pin}${esc(gymName(entry.gym)||'')}</div>` : ''}
           ${entry.startTime && entry.endTime ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.clock}${fmtTime(entry.startTime)} – ${fmtTime(entry.endTime)}</div>` : ''}
         </div>` : ''}
       </div>
@@ -1333,16 +1511,50 @@ function renderProgressTab(){
     </div>
   </div>
 
-  <div class="section-title"><h3>Personal Records</h3><span class="see-all" onclick="setTab('exercises')">See All</span></div>
-  <div class="pr-list">
-    ${s.prs.slice(0,4).map(pr=>`
-      <div class="pr-row">
-        <div class="medal">${ICON.trophy}</div>
-        <div class="info"><div class="n">${esc(pr.name)}</div><div class="d">${fmtDate(pr.date).split(',')[0]}</div></div>
-        <div class="val">${pr.weight}kg × ${pr.reps}</div>
-      </div>`).join('') || '<p style="color:var(--text-faint);font-size:13px;">Log workouts with weights to start tracking PRs.</p>'}
-  </div>
+  ${renderMuscleCard()}
+  <div class="section-title"><h3>Best Lifts</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">Every exercise</span></div>
+  ${renderBestLifts()}
   `;
+}
+function computeBest(){
+  const map={};
+  allWorkoutEntries().forEach(([k,v])=>{
+    (v.exercises||[]).forEach(ex=>{
+      const key=norm(ex.name), o=map[key]||(map[key]={name:ex.name,muscle:exMuscle(ex),weight:null,reps:null,maxReps:null,dur:null,date:null,count:0});
+      o.count++; o.name=ex.name; o.muscle=exMuscle(ex);
+      (ex.sets||[]).forEach(x=>{
+        if(ex.isCardio){ if(hasN(x.duration) && (o.dur==null || Number(x.duration)>o.dur)){ o.dur=Number(x.duration); o.date=k; } return; }
+        const r=hasN(x.reps)?Number(x.reps):null;
+        if(hasN(x.weight)){
+          const w=Number(x.weight);
+          if(o.weight==null || w>o.weight || (w===o.weight && r!=null && (o.reps==null||r>o.reps))){ o.weight=w; o.reps=r; o.date=k; }
+        } else if(r!=null && (o.maxReps==null || r>o.maxReps)){ o.maxReps=r; if(o.weight==null) o.date=k; }
+      });
+    });
+  });
+  const groups={};
+  Object.values(map).forEach(o=>{ (groups[o.muscle]=groups[o.muscle]||[]).push(o); });
+  Object.values(groups).forEach(a=>a.sort((x,y)=>(y.weight==null?-1:y.weight)-(x.weight==null?-1:x.weight)||x.name.localeCompare(y.name)));
+  return groups;
+}
+function bestText(o){
+  if(o.weight!=null) return o.weight+' kg'+(o.reps!=null?' × '+o.reps:'');
+  if(o.maxReps!=null) return o.maxReps+' reps';
+  if(o.dur!=null) return o.dur+' min';
+  return '—';
+}
+function renderBestLifts(){
+  const g=computeBest(), order=[...MUSCLES,'Other'].filter(m=>g[m]&&g[m].length);
+  if(!order.length) return '<p style="color:var(--text-faint);font-size:13px;">Log a workout and every exercise will show up here with your best weight.</p>';
+  return order.map(m=>`<div class="lib-group"><h4>${m}</h4>${g[m].map(o=>`
+    <div class="lib-row"><span class="n">${esc(o.name)}${o.date?`<div style="font-size:11px;font-weight:500;color:var(--text-faint);margin-top:2px">${fmtDate(o.date).split(', ')[1]}</div>`:''}</span><span class="best ${o.weight!=null||o.maxReps!=null||o.dur!=null?'has':''}">${bestText(o)}</span></div>`).join('')}</div>`).join('');
+}
+function renderMuscleCard(){
+  const cutoff=dateKey(addDays(today,-30)), tot={};
+  allWorkoutEntries().forEach(([k,v])=>{ if(k<cutoff) return; v.exercises.forEach(ex=>{ const m=exMuscle(ex); tot[m]=(tot[m]||0)+ex.sets.length; }); });
+  const rows=Object.entries(tot).filter(([m])=>m!=='Other').sort((a,b)=>b[1]-a[1]), max=rows.length?rows[0][1]:1;
+  return `<div class="section-title"><h3>Muscles Trained</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">Last 30 days</span></div>
+  <div class="chart-card" style="margin-bottom:14px;">${rows.length?rows.map(([m,n])=>`<div class="macro-bar-row"><div class="lbl-row"><span>${m}</span><span class="amt">${n} sets</span></div><div class="macro-track"><div class="macro-fill" style="width:${Math.round(n/max*100)}%"></div></div></div>`).join(''):'<p style="color:var(--text-faint);font-size:13px;">Log workouts to see which muscles you train most.</p>'}</div>`;
 }
 function renderRing(pct){
   const r=32, c=2*Math.PI*r;
@@ -1354,9 +1566,32 @@ function renderRing(pct){
 }
 
 /* ================= EXERCISES TAB ================= */
+let libShown=[];
+function libraryGroups(){
+  const g={}; MUSCLES.forEach(m=>g[m]=[]);
+  allExercises().forEach(e=>{ if(g[e.muscle]) g[e.muscle].push(e.name); });
+  return g;
+}
+function toggleLibEdit(){ state.libEdit=!state.libEdit; render(); }
+function addLibEx(g){
+  const inp=document.getElementById('lib-in-'+g); if(!inp) return;
+  const name=inp.value.trim().replace(/\s+/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+  if(!name) return;
+  const ex=visibleEntry(name);
+  if(ex && ex.muscle===g){ showToast('Already in '+g); return; }
+  state.customEx[name]=g; unhide(name);
+  render();
+  showToast(ex?'Moved to '+g:'Added to '+g);
+}
+function removeLibEx(k){
+  const name=libShown[k]; if(!name) return;
+  if(!confirm('Remove "'+name+'" from your library? Workouts you already logged keep it.')) return;
+  removeFromLibrary(name); render(); showToast('Removed');
+}
 function renderExercisesTab(){
-  const s = computeStats();
-  const groups = Object.keys(LIBRARY).filter(k=>LIBRARY[k].length);
+  const s = computeStats(), edit=!!state.libEdit, lib=libraryGroups();
+  const groups = MUSCLES.filter(m=>edit||lib[m].length);
+  libShown=[];
   return `
   <div class="tab-header"><div class="tab-header-row"><div class="tab-title-group"><img class="tab-logo" src="${LOGO_DATA_URI}" alt="FORGE logo"><h1>Exercises</h1></div></div></div>
 
@@ -1366,19 +1601,22 @@ function renderExercisesTab(){
       <div class="pr-row">
         <div class="medal">${ICON.trophy}</div>
         <div class="info"><div class="n">${esc(pr.name)}</div><div class="d">${fmtDate(pr.date).split(',')[0]}</div></div>
-        <div class="val">${pr.weight}kg × ${pr.reps}</div>
+        <div class="val">${prText(pr)}</div>
       </div>`).join('') || '<p style="color:var(--text-faint);font-size:13px;">No PRs yet — log a workout to get started.</p>'}
   </div>
 
-  <div class="section-title"><h3>Exercise Library</h3></div>
+  <div class="section-title"><h3>Exercise Library</h3><span class="see-all" onclick="toggleLibEdit()">${edit?'Done':'Edit'}</span></div>
+  ${edit?'<p style="color:var(--text-faint);font-size:12.5px;line-height:1.5;margin:-4px 0 6px">Remove exercises you never use, or add your own to any muscle. Adding a name that already exists under another muscle moves it.</p>':''}
   <div class="dashboard-grid">
     ${groups.map(g=>`
       <div class="lib-group">
         <h4>${g}</h4>
-        ${LIBRARY[g].map(n=>{
+        ${lib[g].map(n=>{
           const pr = s.prs.find(p=>p.name===n);
-          return `<div class="lib-row"><span class="n">${n}</span><span class="best ${pr?'has':''}">${pr?pr.weight+'kg × '+pr.reps:'—'}</span></div>`;
+          if(edit){ libShown.push(n); return `<div class="lib-row"><span class="n">${esc(n)}</span><span class="rm-lib" onclick="removeLibEx(${libShown.length-1})">${ICON.x}</span></div>`; }
+          return `<div class="lib-row"><span class="n">${esc(n)}</span><span class="best ${pr?'has':''}">${pr?prText(pr):'—'}</span></div>`;
         }).join('')}
+        ${edit?`<div class="lib-add"><input id="lib-in-${g}" type="text" placeholder="Add to ${g}…" onkeydown="if(event.key==='Enter')addLibEx('${g}')"><button class="btn btn-ghost" onclick="addLibEx('${g}')">Add</button></div>`:''}
       </div>`).join('')}
   </div>
 
@@ -1623,64 +1861,157 @@ function submitGoals(){
 }
 
 /* ================= Toast ================= */
-/* ================= LOCATION TAB (nearby gyms) ================= */
-function ensureLocationLoaded(){
-  if(state.location.askedGeo) return;
-  state.location.askedGeo = true;
-  if(!navigator.geolocation){ render(); return; }
+/* ================= NEARBY GYMS (OpenStreetMap) ================= */
+const GYM_RADIUS_KM=15, GYM_CACHE='forge-gyms-cache';
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+Object.assign(state.location,{status:'idle',places:[],radius:GYM_RADIUS_KM,online:[],onlineQ:'',onlineBusy:false,onlineMsg:''});
+let gymShown={};
+
+function gymById(id){ return state.gymbook[id] || GYMS.find(g=>g.id===id) || null; }
+function gymName(id){ const g=gymById(id); return g?g.name:''; }
+async function fetchTimeout(url,opts,ms){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{ return await fetch(url,{...(opts||{}),signal:c.signal}); } finally{ clearTimeout(t); }
+}
+function osmToGym(el){
+  const t=el.tags||{}, name=t.name||t['name:en'];
+  const lat=el.lat!=null?el.lat:(el.center&&el.center.lat), lng=el.lon!=null?el.lon:(el.center&&el.center.lon);
+  if(!name||lat==null||lng==null) return null;
+  const address=[t['addr:housename'],t['addr:street'],t['addr:suburb']||t['addr:neighbourhood'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', ');
+  return {id:'osm'+el.type[0]+el.id, name, address, lat, lng};
+}
+async function overpassGyms(lat,lng,km){
+  const a='(around:'+(km*1000)+','+lat+','+lng+')';
+  const q='[out:json][timeout:25];(nwr["leisure"="fitness_centre"]'+a+';nwr["amenity"="gym"]'+a+';nwr["leisure"="sports_centre"]["sport"~"fitness|bodybuilding|crossfit|weightlifting"]'+a+';);out center tags 200;';
+  let lastErr;
+  for(const url of OVERPASS){
+    try{
+      const res=await fetchTimeout(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},25000);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const j=await res.json();
+      return (j.elements||[]).map(osmToGym).filter(Boolean);
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr;
+}
+function ensureLocationLoaded(force){
+  const L=state.location;
+  if(L.status==='locating'||L.status==='loading') return;
+  if(L.askedGeo && !force) return;
+  L.askedGeo=true;
+  if(!navigator.geolocation){ L.status='unavailable'; refreshPicker(); return; }
+  L.status='locating'; refreshPicker();
   navigator.geolocation.getCurrentPosition(
-    pos=>{ state.location.coords = {lat:pos.coords.latitude, lng:pos.coords.longitude}; render(); },
-    ()=>{ render(); }, // denied or unavailable — falls back to DEFAULT_COORDS
-    {enableHighAccuracy:false, timeout:8000, maximumAge:300000}
+    pos=>{ L.coords={lat:pos.coords.latitude, lng:pos.coords.longitude}; loadNearby(); },
+    err=>{ L.status = err.code===1 ? 'denied' : 'unavailable'; refreshPicker(); },
+    {enableHighAccuracy:false, timeout:15000, maximumAge:300000}
   );
 }
-function renderGymRow(g){
-  return `<div class="gym-row" onclick="selectWizardGym('${g.id}')">
-    <div class="gym-icon">${ICON.dumbbell}</div>
-    <div class="gym-info">
-      <div class="gym-name">${g.name}</div>
-      <div class="gym-meta">${ICON.star}${g.rating.toFixed(1)} · ${fmtDistance(g.dist)} away</div>
-    </div>
-    <div class="gym-chev">${ICON.chevRight}</div>
-  </div>`;
+async function loadNearby(){
+  const L=state.location, {lat,lng}=L.coords;
+  const cell=lat.toFixed(2)+','+lng.toFixed(2);
+  let cache=null; try{ cache=JSON.parse(localStorage.getItem(GYM_CACHE)||'null'); }catch(e){}
+  if(cache && cache.cell===cell && Date.now()-cache.t<864e5){ L.places=cache.places; L.radius=cache.radius||GYM_RADIUS_KM; L.status='ok'; refreshPicker(); return; }
+  L.status='loading'; refreshPicker();
+  try{
+    let places=await overpassGyms(lat,lng,GYM_RADIUS_KM), radius=GYM_RADIUS_KM;
+    if(places.length<5){ try{ const more=await overpassGyms(lat,lng,30); if(more.length>places.length){ places=more; radius=30; } }catch(e){} }
+    L.places=places; L.radius=radius; L.status='ok';
+    try{ localStorage.setItem(GYM_CACHE,JSON.stringify({cell,t:Date.now(),places,radius})); }catch(e){}
+  }catch(e){
+    if(cache && cache.cell===cell){ L.places=cache.places; L.radius=cache.radius||GYM_RADIUS_KM; L.status='ok'; }
+    else { L.places=[]; L.status='error'; }
+  }
+  refreshPicker();
 }
-
-/* ---- Gym picker (used inside the workout wizard, when adding a workout) ---- */
+async function searchOnline(){
+  const L=state.location, q=(state.wizard.gymQuery||'').trim();
+  if(q.length<2||L.onlineBusy) return;
+  L.onlineBusy=true; L.onlineMsg=''; refreshPicker();
+  try{
+    const c=L.coords;
+    let url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&q='+encodeURIComponent(q);
+    if(c) url+='&viewbox='+[c.lng-0.5,c.lat+0.5,c.lng+0.5,c.lat-0.5].join(',');
+    const res=await fetchTimeout(url,{},15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const rows=await res.json();
+    L.online=rows.map(r=>{
+      const parts=String(r.display_name||'').split(',').map(x=>x.trim());
+      return {id:'nom'+String(r.osm_type||'x')[0]+r.osm_id, name:r.name||parts[0], address:parts.slice(1,4).join(', '), lat:Number(r.lat), lng:Number(r.lon)};
+    }).filter(g=>g.name&&isFinite(g.lat)&&isFinite(g.lng));
+    L.onlineQ=q;
+    L.onlineMsg=L.online.length?'':'No online results for "'+q+'". You can add it yourself below.';
+  }catch(e){ L.onlineMsg='Online search failed. Check your internet and try again.'; }
+  L.onlineBusy=false; refreshPicker();
+}
+function addCustomGym(){
+  const name=(state.wizard.gymQuery||'').trim(); if(!name) return;
+  const g={id:'c'+Date.now(), name, address:'Added by me', lat:null, lng:null};
+  gymShown[g.id]=g; selectGymById(g.id);
+}
+function gymList(){
+  const L=state.location, c=L.coords, q=(state.wizard.gymQuery||'').trim(), seen=new Set(), out=[];
+  const add=(g,always)=>{
+    const key=g.name.toLowerCase().trim(); if(seen.has(key)) return;
+    const dist=(c&&g.lat!=null)?distanceKm(c.lat,c.lng,g.lat,g.lng):null;
+    if(!always && c && dist!==null && dist>L.radius) return;
+    if(q && !gymMatches(g,q)) return;
+    seen.add(key); out.push({...g,dist});
+  };
+  L.places.forEach(g=>add(g,true));
+  if(L.onlineQ===q) L.online.forEach(g=>add(g,true));
+  Object.values(state.gymbook).forEach(g=>add(g,g.lat==null));
+  GYMS.forEach(g=>add(g,false));
+  out.sort((a,b)=> a.dist===null&&b.dist===null ? a.name.localeCompare(b.name) : a.dist===null?1 : b.dist===null?-1 : a.dist-b.dist);
+  return out;
+}
+function renderGymRow(g){
+  const meta=[g.dist!=null?fmtDistance(g.dist)+' away':'', g.address].filter(Boolean).join(' · ');
+  return '<div class="gym-row" onclick="selectGymById(\''+g.id+'\')"><div class="gym-icon">'+ICON.dumbbell+'</div><div class="gym-info"><div class="gym-name">'+esc(g.name)+'</div><div class="gym-meta">'+esc(meta)+'</div></div><div class="gym-chev">'+ICON.chevRight+'</div></div>';
+}
+function refreshPicker(){
+  if(!state.modal || state.modal.kind!=='pickGym') return;
+  const el=document.getElementById('pick-gym-list'); if(el) el.innerHTML=renderPickGymListInner();
+}
+function renderPickGymListInner(){
+  const L=state.location, q=(state.wizard.gymQuery||'').trim(), list=gymList();
+  gymShown={}; list.forEach(g=>gymShown[g.id]=g);
+  const note=t=>'<p style="color:var(--text-dim);font-size:12.5px;line-height:1.5;padding:4px 2px 10px">'+t+'</p>';
+  const retry=(fn,label)=>'<button class="btn btn-ghost btn-block" style="margin-bottom:12px" onclick="'+fn+'">'+label+'</button>';
+  let status='';
+  if(L.status==='locating') status=note('Getting your location…');
+  else if(L.status==='loading') status=note('Finding gyms near you…');
+  else if(L.status==='ok') status=note(L.places.length+' gyms found within '+L.radius+' km of you.');
+  else if(L.status==='denied') status=note('Location is blocked, so I can\'t find gyms near you. In Chrome, tap the icon left of the address, then Permissions, and allow Location. Or search by name below.')+retry('ensureLocationLoaded(true)','Try location again');
+  else if(L.status==='unavailable') status=note('Couldn\'t get your location. Turn on your phone\'s location and try again.')+retry('ensureLocationLoaded(true)','Try location again');
+  else if(L.status==='error') status=note('Couldn\'t load nearby gyms. Check your internet.')+retry('loadNearby()','Retry');
+  let body=list.length?list.slice(0,80).map(renderGymRow).join(''):'<p style="color:var(--text-faint);font-size:13px;padding:6px 2px 10px;">'+(q?'No gyms match "'+esc(q)+'" yet.':'No gyms to show.')+'</p>';
+  let actions='';
+  if(q.length>=2){
+    actions+='<div style="height:6px"></div>';
+    actions+= L.onlineBusy ? note('Searching online…') : '<button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="searchOnline()">Search "'+esc(q)+'" online</button>';
+    if(L.onlineMsg && L.onlineQ!==q || (L.onlineMsg&&!L.onlineBusy)) actions+=note(esc(L.onlineMsg));
+    actions+='<button class="btn btn-ghost btn-block" onclick="addCustomGym()">Add "'+esc(q)+'" as my gym</button>';
+  }
+  return status+body+actions;
+}
 function openGymPicker(){
-  state.wizard.gymQuery = '';
-  state.modal = {kind:'pickGym'};
+  state.wizard.gymQuery='';
+  state.modal={kind:'pickGym'};
   ensureLocationLoaded();
   render();
 }
-function backToWizardDetails(){
-  state.modal = {kind:'wizard'};
-  render();
-}
+function backToWizardDetails(){ state.modal={kind:'wizard'}; render(); }
 function renderPickGymModal(){
-  return `<div class="sheet-head"><h2>Select Gym</h2><button class="icon-btn" onclick="backToWizardDetails()">${ICON.x}</button></div>
-  <div class="sheet-body">
-    <div class="gym-search">
-      ${ICON.search}
-      <input type="text" placeholder="Search gyms…" value="${state.wizard.gymQuery||''}" oninput="onPickGymSearch(this.value)">
-    </div>
-    <div id="pick-gym-list">${renderPickGymListInner()}</div>
-  </div>`;
+  return '<div class="sheet-head"><h2>Select Gym</h2><button class="icon-btn" onclick="backToWizardDetails()">'+ICON.x+'</button></div>'+
+  '<div class="sheet-body"><div class="gym-search">'+ICON.search+'<input type="text" placeholder="Search gyms…" value="'+esc(state.wizard.gymQuery||'')+'" oninput="onPickGymSearch(this.value)"></div><div id="pick-gym-list">'+renderPickGymListInner()+'</div></div>';
 }
-function renderPickGymListInner(){
-  const base = state.location.coords || DEFAULT_COORDS;
-  const withDist = GYMS.map(g=>({...g, dist:distanceKm(base.lat, base.lng, g.lat, g.lng)}));
-  const q = (state.wizard.gymQuery||'').trim();
-  const list = (q ? withDist.filter(g=>gymMatches(g,q)) : withDist).sort((a,b)=>a.dist-b.dist);
-  return list.length ? list.map(g=>renderGymRow(g,'pick')).join('') : '<p style="color:var(--text-faint);font-size:13px;padding:10px 2px;">No gyms match.</p>';
-}
-function onPickGymSearch(v){
-  state.wizard.gymQuery = v;
-  const el = document.getElementById('pick-gym-list');
-  if(el) el.innerHTML = renderPickGymListInner();
-}
-function selectWizardGym(id){
-  state.wizard.gym = id;
-  state.modal = {kind:'wizard'};
+function onPickGymSearch(v){ state.wizard.gymQuery=v; state.location.onlineMsg=''; refreshPicker(); }
+function selectGymById(id){
+  const g=gymShown[id]; if(!g) return;
+  if(!GYMS.some(x=>x.id===id)) state.gymbook[id]={id:g.id,name:g.name,address:g.address||'',lat:g.lat,lng:g.lng};
+  state.wizard.gym=id;
+  state.modal={kind:'wizard'};
   render();
 }
 
@@ -1698,16 +2029,21 @@ const STORE_KEY='forge-data-v1';
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
 function snapshot(){
   return {app:'forge', version:1, setupDone:state.setupDone, user:state.user, workouts:state.workouts,
-    food:state.food, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
+    food:state.food, gymbook:state.gymbook, customEx:state.customEx, hiddenEx:state.hiddenEx, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
 }
 function applyData(d){
   state.setupDone=!!d.setupDone;
   Object.assign(state.user, d.user||{});
   state.workouts=d.workouts||{};
   state.food=d.food||[];
+  state.gymbook=d.gymbook||{};
+  state.customEx=d.customEx||{};
+  state.hiddenEx=d.hiddenEx||[];
   state.weights=d.weights||{};
   if(d.goals) state.calories.goals=d.goals;
   state.wizard=d.draft||null;
+  syncLibraryFromWorkouts();
+  if(state.wizard && !Array.isArray(state.wizard.muscles)) Object.assign(state.wizard,{muscles:[],nameAuto:false,exQuery:'',browse:null});
   state.screen=state.setupDone?'app':'setup';
 }
 let storageWarned=false;
