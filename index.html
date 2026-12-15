@@ -535,20 +535,95 @@ const ICON = {
 };
 
 /* ---------------- Data ---------------- */
-const TYPES = ['Chest','Back','Shoulders','Arms','Legs','Push','Pull','Full Body','Cardio','Other'];
-const TYPE_ICON = {Chest:'dumbbell',Back:'dumbbell',Shoulders:'dumbbell',Arms:'dumbbell',Legs:'dumbbell',Push:'bolt',Pull:'bolt','Full Body':'layers',Cardio:'route',Other:'sparkle'};
-const LIBRARY = {
-  Chest:['Bench Press','Incline Dumbbell Press','Cable Fly','Chest Press','Push Ups'],
-  Back:['Deadlift','Lat Pulldown','Barbell Row','Seated Cable Row','Pull Ups'],
-  Shoulders:['Overhead Press','Lateral Raise','Front Raise','Face Pull','Arnold Press'],
-  Arms:['Barbell Curl','Hammer Curl','Tricep Pushdown','Skull Crushers','Preacher Curl'],
-  Legs:['Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Calf Raise'],
-  Push:['Bench Press','Overhead Press','Tricep Pushdown','Incline Dumbbell Press'],
-  Pull:['Deadlift','Barbell Row','Lat Pulldown','Barbell Curl'],
-  'Full Body':['Squat','Deadlift','Bench Press','Overhead Press'],
-  Cardio:['Treadmill Run','Rowing Machine','Cycling','Jump Rope'],
-  Other:[]
+/* ---------------- Muscle & exercise database ---------------- */
+const MUSCLES = ['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Abs','Quads','Hamstrings','Glutes','Calves','Cardio'];
+const PICK_MUSCLES = [...MUSCLES,'Full Body'];
+const TYPE_ICON = {Cardio:'route','Full Body':'layers'};
+const EX_DB = {
+  Chest:['Bench Press','Incline Bench Press','Decline Bench Press','Dumbbell Bench Press','Incline Dumbbell Press','Chest Press','Smith Machine Bench Press','Cable Fly','Dumbbell Fly','Pec Deck','Cable Crossover','Push Ups','Chest Dips'],
+  Back:['Deadlift','Lat Pulldown','Pull Ups','Chin Ups','Barbell Row','Dumbbell Row','Seated Cable Row','T-Bar Row','Chest Supported Row','Machine Row','Straight Arm Pulldown','Back Extension','Rack Pull','Barbell Shrug','Dumbbell Shrug'],
+  Shoulders:['Overhead Press','Dumbbell Shoulder Press','Machine Shoulder Press','Arnold Press','Lateral Raise','Cable Lateral Raise','Machine Lateral Raise','Front Raise','Rear Delt Fly','Reverse Pec Deck','Face Pull','Upright Row','Landmine Press'],
+  Biceps:['Barbell Curl','Dumbbell Curl','Hammer Curl','Preacher Curl','Incline Dumbbell Curl','Concentration Curl','Cable Curl','EZ Bar Curl','Spider Curl','Bayesian Curl'],
+  Triceps:['Tricep Pushdown','Rope Pushdown','Skull Crushers','Overhead Tricep Extension','Cable Overhead Extension','Close Grip Bench Press','Tricep Dips','Bench Dips','Tricep Kickback','Diamond Push Ups'],
+  Forearms:['Wrist Curl','Reverse Wrist Curl','Reverse Curl','Farmers Walk','Plate Pinch','Dead Hang'],
+  Abs:['Crunches','Cable Crunch','Hanging Leg Raise','Leg Raise','Plank','Side Plank','Russian Twist','Ab Wheel Rollout','Sit Ups','Bicycle Crunch','Woodchopper'],
+  Quads:['Squat','Front Squat','Hack Squat','Smith Machine Squat','Leg Press','Leg Extension','Walking Lunges','Bulgarian Split Squat','Goblet Squat','Step Ups'],
+  Hamstrings:['Romanian Deadlift','Stiff Leg Deadlift','Leg Curl','Seated Leg Curl','Lying Leg Curl','Good Morning','Nordic Curl'],
+  Glutes:['Hip Thrust','Glute Bridge','Cable Kickback','Glute Kickback Machine','Hip Abduction','Frog Pump','Cable Pull Through'],
+  Calves:['Calf Raise','Standing Calf Raise','Seated Calf Raise','Leg Press Calf Raise','Donkey Calf Raise'],
+  Cardio:['Treadmill Run','Walking','Cycling','Rowing Machine','Jump Rope','Stair Climber','Elliptical','Swimming','HIIT','Sprints']
 };
+const EX_ALIASES = {
+  'Lateral Raise':['bilateral raise','side raise','side lateral raise','dumbbell lateral raise','lat raise'],
+  'Dumbbell Curl':['bicep curl','biceps curl','db curl','alternate curl','dumbbell bicep curl','alternating curl'],
+  'Barbell Curl':['bb curl','barbell bicep curl'],
+  'Hammer Curl':['dumbbell hammer curl'],
+  'Tricep Pushdown':['triceps pushdown','pushdown','cable pushdown','pressdown'],
+  'Skull Crushers':['skullcrusher','lying tricep extension','french press'],
+  'Overhead Tricep Extension':['tricep extension','overhead extension'],
+  'Bench Press':['barbell bench press','flat bench','bb bench'],
+  'Overhead Press':['military press','ohp','barbell shoulder press','standing press'],
+  'Dumbbell Shoulder Press':['db shoulder press','shoulder press'],
+  'Push Ups':['pushup','press up'],
+  'Pull Ups':['pullup'],
+  'Lat Pulldown':['lat pull down','pulldown'],
+  'Squat':['back squat','barbell squat'],
+  'Rear Delt Fly':['reverse fly','rear delt raise','bent over raise','rear delt'],
+  'Hip Thrust':['barbell hip thrust'],
+  'Romanian Deadlift':['rdl'],
+  'Crunches':['crunch','ab crunch'],
+  'Pec Deck':['machine fly','chest fly machine'],
+  'Dumbbell Fly':['db fly','chest fly'],
+  'Wrist Curl':['forearm curl'],
+  'Treadmill Run':['running','run','jogging','treadmill'],
+  'Walking':['walk','treadmill walk'],
+  'Leg Curl':['hamstring curl'],
+  'Calf Raise':['calf raises'],
+  'Barbell Row':['bent over row','bb row'],
+};
+const GUESS_RULES = [
+  [/wrist|reverse curl|farmer|grip|forearm|pinch|dead hang/,'Forearms'],
+  [/leg curl|hamstring|romanian|rdl|stiff|good morning|nordic/,'Hamstrings'],
+  [/squat|leg press|leg extension|lunge|hack|step.?up|wall sit/,'Quads'],
+  [/glute|hip thrust|bridge|abduct|pull through|frog/,'Glutes'],
+  [/calf|calves|tibialis/,'Calves'],
+  [/curl/,'Biceps'],
+  [/tricep|pushdown|pressdown|skull|dips?\b|kickback|close.?grip/,'Triceps'],
+  [/crunch|plank|sit.?up|leg raise|\babs?\b|core|twist|wheel|hollow|woodchop|v.?up/,'Abs'],
+  [/lateral|side raise|bilateral|front raise|shoulder|military|overhead press|arnold|rear delt|reverse fly|face pull|upright|delt/,'Shoulders'],
+  [/bench|chest|fly|flye|\bpec|push.?up|crossover|incline press/,'Chest'],
+  [/treadmill|running|\brun\b|jog|cycl|bike|elliptical|rowing machine|skipping|jump rope|swim|stair|sprint|hiit|walk/,'Cardio'],
+  [/row|pulldown|pull.?down|pull.?up|chin.?up|\blat\b|deadlift|back ext|shrug|pullover|trap/,'Back'],
+];
+const stem=w=>w.length>3?w.replace(/s$/,''):w;
+function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(Boolean).map(stem).join(' '); }
+const LIBRARY={}; MUSCLES.forEach(m=>LIBRARY[m]=EX_DB[m]);
+const EX_INDEX=[]; MUSCLES.forEach(m=>EX_DB[m].forEach(n=>EX_INDEX.push({name:n,muscle:m,key:norm(n),alt:(EX_ALIASES[n]||[]).map(norm)})));
+function exactEntry(name){
+  const k=norm(name); if(!k) return null;
+  const e=EX_INDEX.find(x=>x.key===k||x.alt.includes(k)); if(e) return e;
+  const c=Object.keys(state.customEx).find(n=>norm(n)===k); return c?{name:c,muscle:state.customEx[c],key:k,alt:[]}:null;
+}
+function guessMuscle(name){ const t=String(name||'').toLowerCase(); for(const [re,m] of GUESS_RULES) if(re.test(t)) return m; return null; }
+function muscleOf(name){ const e=exactEntry(name); return e?e.muscle:(guessMuscle(name)||'Other'); }
+function exMuscle(ex){ return ex.muscle||muscleOf(ex.name); }
+function exerciseMuscles(list){ return [...new Set((list||[]).map(exMuscle))].filter(m=>m&&m!=='Other'); }
+function muscleLabel(a){ return a.length<=3?a.join(' + '):a.slice(0,2).join(' + ')+' +'+(a.length-2); }
+function allExercises(){
+  const out=EX_INDEX.slice();
+  Object.entries(state.customEx).forEach(([n,m])=>{ if(!EX_INDEX.some(x=>x.key===norm(n))) out.push({name:n,muscle:m,key:norm(n),alt:[]}); });
+  return out;
+}
+function searchExercises(q,exclude){
+  const t=norm(q).split(' ').filter(Boolean); if(!t.length) return [];
+  const full=t.join(' ');
+  return allExercises().filter(e=>!exclude.includes(e.name)).map(e=>{
+    let best=0;
+    for(const h of [e.key,...e.alt]) if(t.every(x=>h.includes(x))) best=Math.max(best, h===full?4:h.startsWith(t[0])?3:2);
+    if(!best && t.every(x=>norm(e.muscle).includes(x))) best=1;
+    return {e,best};
+  }).filter(x=>x.best>0).sort((a,b)=>b.best-a.best||a.e.name.localeCompare(b.e.name)).map(x=>x.e).slice(0,30);
+}
 const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -595,6 +670,7 @@ const state = {
   setupDone:false,
   food:[],
   gymbook:{},
+  customEx:{},
   weights:{},                // dateKey -> kg
   authMode:'login',
   setupStep:0,
@@ -999,7 +1075,7 @@ function renderDayModal(key){
     return head + `<div class="sheet-body">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
         <span class="status-pill done">${ICON.check} Completed</span>
-        <span class="badge badge-muted">${entry.workoutType}</span>
+        <span class="badge badge-muted">${esc(entry.workoutType)}</span>
       </div>
       <div class="h-display" style="font-size:26px;margin-bottom:2px;">${esc(entry.name)}</div>
       <div style="display:flex;align-items:center;gap:10px;color:var(--text-faint);font-size:12.5px;font-weight:600;">
@@ -1013,7 +1089,7 @@ function renderDayModal(key){
       </div>` : ''}
 
       <div class="stat-grid stat-grid-3">
-        <div class="box"><div class="v">${fmtDuration(entry.duration)}</div><div class="l">Duration</div></div>
+        <div class="box"><div class="v">${entry.startTime&&entry.endTime&&entry.duration!=null?fmtDuration(entry.duration):'—'}</div><div class="l">Duration</div></div>
         <div class="box"><div class="v">${entry.exercises.length}</div><div class="l">Exercises</div></div>
         <div class="box"><div class="v">${entry.setsCount}</div><div class="l">Sets</div></div>
       </div>
@@ -1021,7 +1097,7 @@ function renderDayModal(key){
       <div class="section-title" style="margin-top:8px"><h3 style="font-size:16px">Exercises</h3></div>
       <div>${entry.exercises.map(ex=>`
         <div class="exercise-row">
-          <div><div class="name">${esc(ex.name)}</div>
+          <div><div class="name">${esc(ex.name)} <span style="font-size:10.5px;font-weight:700;color:var(--accent);margin-left:6px;letter-spacing:.04em">${exMuscle(ex).toUpperCase()}</span></div>
           <div class="meta">${ex.isCardio ? ex.sets.map(s=>s.duration+'m').join(' · ') : ex.sets.map(s=>s.weight+'kg×'+s.reps).join(' · ')}</div></div>
         </div>`).join('')}
       </div>
@@ -1074,7 +1150,7 @@ function startWizard(key){
     if(!confirm('You have an unfinished workout on '+fmtDate(state.wizard.date)+'. Discard it?')) return;
   }
   state.wizard = {
-    date:key, step:'type', type:null, name:'', exercises:[], intensity:'Medium', rating:7, notes:'',
+    date:key, step:'type', muscles:[], nameAuto:true, exQuery:'', browse:null, name:'', exercises:[], intensity:'Medium', rating:7, notes:'',
     showPicker:false, customText:'', startTime:'', endTime:'', gym:null, gymQuery:''
   };
   state.modal = {kind:'wizard', date:key};
@@ -1084,7 +1160,7 @@ function editWorkout(key){
   if(state.wizard && state.wizard.date!==key && !confirm('You have an unfinished workout on '+fmtDate(state.wizard.date)+'. Discard it?')) return;
   if(!state.wizard || state.wizard.date!==key){
     const e=JSON.parse(JSON.stringify(state.workouts[key]));
-    state.wizard={date:key, editing:true, step:'details', type:e.workoutType, name:e.name, exercises:e.exercises,
+    state.wizard={date:key, editing:true, step:'details', muscles:(e.muscles||exerciseMuscles(e.exercises)).slice(0,2), nameAuto:false, exQuery:'', browse:null, name:e.name, exercises:e.exercises,
       intensity:e.intensity, rating:e.rating, notes:e.notes||'', showPicker:false, customText:'',
       startTime:e.startTime||'', endTime:e.endTime||'', gym:e.gym||null, gymQuery:''};
   }
@@ -1094,27 +1170,28 @@ function editWorkout(key){
 function renderWizard(){
   const w = state.wizard;
   const head = `<div class="sheet-head">
-    <h2>${w.step==='type'?'Workout Type': w.step==='exercises' ? esc(w.name||'Exercises') : 'Finish Up'}</h2>
+    <h2>${w.step==='type'?'Muscle Groups': w.step==='exercises' ? esc(w.name||'Exercises') : 'Finish Up'}</h2>
     <button class="icon-btn" onclick="closeModal()">${ICON.x}</button>
   </div>`;
 
   if(w.step==='type'){
     return head + `<div class="sheet-body">
-      <p style="color:var(--text-faint);font-size:13px;margin-bottom:14px;">What did you train on ${fmtDate(w.date).split(',')[0]}?</p>
+      <p style="color:var(--text-faint);font-size:13px;line-height:1.5;margin-bottom:14px;">What are you training on ${fmtDate(w.date).split(',')[0]}? Pick up to 2 muscle groups. You can still add any exercise.</p>
       <div class="type-grid">
-        ${TYPES.map(t=>`
-          <button class="type-card ${w.type===t?'active':''}" onclick="pickType('${t}')">
-            ${ICON[TYPE_ICON[t]]}<span>${t}</span>
+        ${PICK_MUSCLES.map(t=>`
+          <button class="type-card ${w.muscles.includes(t)?'active':''}" onclick="toggleMuscle('${t}')">
+            ${ICON[TYPE_ICON[t]||'dumbbell']}<span>${t}</span>
           </button>`).join('')}
       </div>
-    </div>`;
+    </div>
+    <div class="sheet-foot"><button class="btn btn-primary btn-block" ${w.muscles.length?'':'disabled'} onclick="muscleContinue()">Continue</button></div>`;
   }
 
   if(w.step==='exercises'){
     return head + `<div class="sheet-body">
       <div class="field" style="margin-bottom:16px;">
         <label>Workout Name</label>
-        <input type="text" value="${esc(w.name)}" oninput="state.wizard.name=this.value">
+        <input type="text" value="${esc(w.name)}" oninput="state.wizard.name=this.value;state.wizard.nameAuto=false">
       </div>
       ${w.exercises.map((ex,i)=>renderExerciseCard(ex,i)).join('')}
       ${w.showPicker ? renderPicker() : `<button class="add-exercise-btn" onclick="state.wizard.showPicker=true;render()">${ICON.plus} Add Exercise</button>`}
@@ -1172,19 +1249,29 @@ function onWizTimeChange(which, val){
 }
 function wizDurationLabel(){
   const w = state.wizard;
-  if(!w.startTime || !w.endTime) return 'Set both times to calculate duration automatically';
+  if(!w.startTime || !w.endTime) return 'Optional. Leave blank and duration shows as —';
   return 'Duration: '+fmtDuration(computeDurationMinutes(w.startTime, w.endTime));
 }
-function pickType(t){
-  state.wizard.type = t;
-  if(!state.wizard.name || TYPES.some(x=>state.wizard.name===x+' Day')) state.wizard.name = t+' Day';
-  state.wizard.step = 'exercises';
+function toggleMuscle(t){
+  const w=state.wizard;
+  if(w.muscles.includes(t)) w.muscles=w.muscles.filter(x=>x!==t);
+  else if(t==='Full Body') w.muscles=['Full Body'];
+  else {
+    w.muscles=w.muscles.filter(x=>x!=='Full Body');
+    if(w.muscles.length>=2){ showToast('Pick up to 2. Tap one to remove it.'); return; }
+    w.muscles.push(t);
+  }
   render();
+}
+function muscleContinue(){
+  const w=state.wizard;
+  if(w.nameAuto) w.name=w.muscles.join(' + ')+' Day';
+  w.browse=null; w.step='exercises'; render();
 }
 function renderExerciseCard(ex,i){
   const isCardio = ex.isCardio;
   return `<div class="wiz-exercise">
-    <div class="ex-head"><span class="name">${esc(ex.name)}</span><span class="rm" onclick="removeExercise(${i})">${ICON.x}</span></div>
+    <div class="ex-head"><span class="name">${esc(ex.name)} <span style="font-size:10.5px;font-weight:700;color:var(--accent);margin-left:6px;letter-spacing:.04em">${exMuscle(ex).toUpperCase()}</span></span><span class="rm" onclick="removeExercise(${i})">${ICON.x}</span></div>
     ${lastSets(ex.name,isCardio)?`<div style="font-size:11.5px;color:var(--text-faint);margin-bottom:8px">Last time: ${lastSets(ex.name,isCardio).map(s=>isCardio?s.duration+'m':s.weight+'kg×'+s.reps).join(' · ')}</div>`:''}
     <div class="set-labels">
       <span>#</span><span>${isCardio?'Duration':'Weight'}</span><span>${isCardio?'':'Reps'}</span><span></span>
@@ -1199,33 +1286,52 @@ function renderExerciseCard(ex,i){
     <div class="add-set-btn" onclick="addSet(${i})">${ICON.plus} Add Set</div>
   </div>`;
 }
+let exShown=[];
 function renderPicker(){
-  const w = state.wizard;
-  const already = w.exercises.map(e=>e.name);
-  const options = (LIBRARY[w.type]||[]).filter(n=>!already.includes(n));
+  const w=state.wizard;
   return `<div class="picker-panel">
-    <div class="picker-list">
-      ${options.map(n=>`<button class="chip" onclick="addExercise('${n.replace(/'/g,"\\'")}')">${n}</button>`).join('')}
-    </div>
-    <div class="picker-custom">
-      <input type="text" placeholder="Custom exercise name" oninput="state.wizard.customText=this.value">
-      <button class="btn btn-ghost" onclick="addCustomExercise()">Add</button>
-    </div>
+    <div class="gym-search" style="margin-bottom:12px">${ICON.search}<input type="text" placeholder="Search any exercise or muscle…" value="${esc(w.exQuery||'')}" oninput="onExSearch(this.value)"></div>
+    <div id="ex-results">${exResultsHTML()}</div>
+    <button class="btn-text" onclick="state.wizard.showPicker=false;render()">Close</button>
   </div>`;
 }
-function addExercise(name){
-  const isCardio = state.wizard.type==='Cardio';
+function exResultsHTML(){
+  const w=state.wizard, q=(w.exQuery||'').trim(), already=w.exercises.map(e=>e.name);
+  let list, head='';
+  if(q) list=searchExercises(q,already);
+  else {
+    const first=w.muscles.find(m=>MUSCLES.includes(m));
+    const cur=MUSCLES.includes(w.browse)?w.browse:(first||'Chest');
+    const order=[...w.muscles.filter(m=>MUSCLES.includes(m)),...MUSCLES.filter(m=>!w.muscles.includes(m))];
+    head='<div class="picker-list">'+order.map(m=>`<button class="chip ${m===cur?'active':''}" onclick="state.wizard.browse='${m}';refreshEx()">${m}</button>`).join('')+'</div>';
+    list=allExercises().filter(e=>e.muscle===cur && !already.includes(e.name));
+  }
+  exShown=list;
+  let html=head+'<div class="picker-list">'+(list.length?list.map((e,i)=>`<button class="chip" onclick="pickEx(${i})">${esc(e.name)}${q?`<span style="opacity:.6;font-size:11px;margin-left:6px">${e.muscle}</span>`:''}</button>`).join(''):`<span style="color:var(--text-faint);font-size:12.5px">${q?'No match in the database.':'Nothing left here. Search to add more.'}</span>`)+'</div>';
+  if(q.length>=2 && !exactEntry(q)){
+    const g=guessMuscle(q), order=g?[g,...MUSCLES.filter(m=>m!==g)]:MUSCLES;
+    html+=`<div style="font-size:12.5px;color:var(--text-dim);line-height:1.5;margin:4px 0 8px">Not listed? Add "${esc(q)}" as a new exercise${g?' (looks like <b style="color:var(--accent)">'+g+'</b>)':''}. Which muscle?</div><div class="picker-list">`+order.map(m=>`<button class="chip ${m===g?'active':''}" onclick="addCustomEx('${m}')">${m}</button>`).join('')+'</div>';
+  }
+  return html;
+}
+function refreshEx(){ const el=document.getElementById('ex-results'); if(el) el.innerHTML=exResultsHTML(); }
+function onExSearch(v){ state.wizard.exQuery=v; refreshEx(); }
+function pickEx(i){ const e=exShown[i]; if(e) addExercise(e.name,e.muscle); }
+function addCustomEx(m){
+  const name=(state.wizard.exQuery||'').trim().replace(/\b[a-z]/g,c=>c.toUpperCase());
+  if(!name) return;
+  state.customEx[name]=m;
+  addExercise(name,m);
+}
+function addExercise(name,muscle){
+  muscle=muscle||muscleOf(name);
+  const isCardio=muscle==='Cardio';
   state.wizard.exercises.push({
-    id:'w'+Date.now()+Math.random(), name, isCardio,
+    id:'w'+Date.now()+Math.random(), name, muscle, isCardio,
     sets: lastSets(name,isCardio) || (isCardio ? [{duration:20}] : [{weight:20,reps:10}])
   });
-  state.wizard.showPicker=false;
+  state.wizard.showPicker=false; state.wizard.exQuery='';
   render();
-}
-function addCustomExercise(){
-  const name = (state.wizard.customText||'').trim();
-  if(!name) return;
-  addExercise(name);
 }
 function removeExercise(i){ state.wizard.exercises.splice(i,1); render(); }
 function addSet(i){
@@ -1248,13 +1354,15 @@ function saveWorkout(){
   const w = state.wizard;
   const setsCount = w.exercises.reduce((a,e)=>a+e.sets.length,0);
   const timedDuration = (w.startTime && w.endTime) ? computeDurationMinutes(w.startTime, w.endTime) : null;
-  const duration = timedDuration!==null ? timedDuration : (w.exercises.length*11 + setsCount*3);
+  const duration = timedDuration;
 
+  const muscles=[...new Set([...w.muscles.filter(m=>m!=='Full Body'||!w.exercises.length), ...exerciseMuscles(w.exercises)])];
+  const wt=muscles.length?muscleLabel(muscles):'Workout';
   state.workouts[w.date] = {
-    type:'workout', workoutType:w.type, name:w.name||(w.type+' Day'),
+    type:'workout', workoutType:wt, muscles, name:w.name||(wt+' Day'),
     intensity:w.intensity, rating:w.rating, notes:w.notes,
     startTime:w.startTime||null, endTime:w.endTime||null, gym:w.gym||null,
-    exercises:w.exercises, setsCount, duration
+    exercises:w.exercises.map(e=>({...e,muscle:exMuscle(e)})), setsCount, duration
   };
   state.modal = w.editing ? {kind:'day', date:w.date} : {kind:'success', date:w.date};
   state.wizard = null;
@@ -1270,10 +1378,10 @@ function renderSuccess(key){
       <h2>Workout Logged</h2>
       <p>Nice work — your calendar and stats are now up to date.</p>
       <div class="summary-card pop-in">
-        <div class="type">${entry.workoutType.toUpperCase()}</div>
+        <div class="type">${esc(entry.workoutType).toUpperCase()}</div>
         <div class="date">${fmtDate(key)}</div>
         <div class="rows">
-          <div class="r"><div class="v">${fmtDuration(entry.duration)}</div><div class="l">Duration</div></div>
+          <div class="r"><div class="v">${entry.startTime&&entry.endTime&&entry.duration!=null?fmtDuration(entry.duration):'—'}</div><div class="l">Duration</div></div>
           <div class="r"><div class="v">${entry.exercises.length}</div><div class="l">Exercises</div></div>
           <div class="r"><div class="v">${entry.setsCount}</div><div class="l">Sets</div></div>
           <div class="r"><div class="v">${entry.intensity}</div><div class="l">Intensity</div></div>
@@ -1334,6 +1442,7 @@ function renderProgressTab(){
     </div>
   </div>
 
+  ${renderMuscleCard()}
   <div class="section-title"><h3>Personal Records</h3><span class="see-all" onclick="setTab('exercises')">See All</span></div>
   <div class="pr-list">
     ${s.prs.slice(0,4).map(pr=>`
@@ -1344,6 +1453,13 @@ function renderProgressTab(){
       </div>`).join('') || '<p style="color:var(--text-faint);font-size:13px;">Log workouts with weights to start tracking PRs.</p>'}
   </div>
   `;
+}
+function renderMuscleCard(){
+  const cutoff=dateKey(addDays(today,-30)), tot={};
+  allWorkoutEntries().forEach(([k,v])=>{ if(k<cutoff) return; v.exercises.forEach(ex=>{ const m=exMuscle(ex); tot[m]=(tot[m]||0)+ex.sets.length; }); });
+  const rows=Object.entries(tot).filter(([m])=>m!=='Other').sort((a,b)=>b[1]-a[1]), max=rows.length?rows[0][1]:1;
+  return `<div class="section-title"><h3>Muscles Trained</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">Last 30 days</span></div>
+  <div class="chart-card" style="margin-bottom:14px;">${rows.length?rows.map(([m,n])=>`<div class="macro-bar-row"><div class="lbl-row"><span>${m}</span><span class="amt">${n} sets</span></div><div class="macro-track"><div class="macro-fill" style="width:${Math.round(n/max*100)}%"></div></div></div>`).join(''):'<p style="color:var(--text-faint);font-size:13px;">Log workouts to see which muscles you train most.</p>'}</div>`;
 }
 function renderRing(pct){
   const r=32, c=2*Math.PI*r;
@@ -1792,7 +1908,7 @@ const STORE_KEY='forge-data-v1';
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
 function snapshot(){
   return {app:'forge', version:1, setupDone:state.setupDone, user:state.user, workouts:state.workouts,
-    food:state.food, gymbook:state.gymbook, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
+    food:state.food, gymbook:state.gymbook, customEx:state.customEx, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
 }
 function applyData(d){
   state.setupDone=!!d.setupDone;
@@ -1800,9 +1916,11 @@ function applyData(d){
   state.workouts=d.workouts||{};
   state.food=d.food||[];
   state.gymbook=d.gymbook||{};
+  state.customEx=d.customEx||{};
   state.weights=d.weights||{};
   if(d.goals) state.calories.goals=d.goals;
   state.wizard=d.draft||null;
+  if(state.wizard && !Array.isArray(state.wizard.muscles)) Object.assign(state.wizard,{muscles:[],nameAuto:false,exQuery:'',browse:null});
   state.screen=state.setupDone?'app':'setup';
 }
 let storageWarned=false;
