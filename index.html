@@ -594,6 +594,7 @@ const state = {
   screen:'setup',           // setup | app
   setupDone:false,
   food:[],
+  gymbook:{},
   weights:{},                // dateKey -> kg
   authMode:'login',
   setupStep:0,
@@ -1007,7 +1008,7 @@ function renderDayModal(key){
         <span>Rating: <span style="color:var(--accent)">${entry.rating}/10</span></span>
       </div>
       ${(entry.gym || (entry.startTime && entry.endTime)) ? `<div style="display:flex;align-items:center;gap:14px;margin-top:8px;color:var(--text-dim);font-size:12.5px;font-weight:600;flex-wrap:wrap;">
-        ${entry.gym ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.pin}${(GYMS.find(g=>g.id===entry.gym)||{}).name || 'Gym'}</span>` : ''}
+        ${entry.gym ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.pin}${esc(gymName(entry.gym)||'Gym')}</span>` : ''}
         ${entry.startTime && entry.endTime ? `<span style="display:flex;align-items:center;gap:5px;">${ICON.clock}${fmtTime(entry.startTime)} – ${fmtTime(entry.endTime)}</span>` : ''}
       </div>` : ''}
 
@@ -1138,7 +1139,7 @@ function renderWizard(){
       <label>Gym / Location</label>
       <button class="gym-select-btn" onclick="openGymPicker()">
         ${ICON.pin}
-        <span>${w.gym ? (GYMS.find(g=>g.id===w.gym)||{}).name || 'Select a gym' : 'Select a gym'}</span>
+        <span>${esc(w.gym ? (gymName(w.gym)||'Select a gym') : 'Select a gym')}</span>
         ${ICON.chevRight}
       </button>
     </div>
@@ -1279,7 +1280,7 @@ function renderSuccess(key){
           <div class="r"><div class="v">${entry.rating}/10</div><div class="l">Rating</div></div>
         </div>
         ${(entry.gym || (entry.startTime && entry.endTime)) ? `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px;">
-          ${entry.gym ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.pin}${(GYMS.find(g=>g.id===entry.gym)||{}).name||''}</div>` : ''}
+          ${entry.gym ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.pin}${esc(gymName(entry.gym)||'')}</div>` : ''}
           ${entry.startTime && entry.endTime ? `<div style="font-size:12px;color:var(--text-faint);display:flex;align-items:center;gap:5px;">${ICON.clock}${fmtTime(entry.startTime)} – ${fmtTime(entry.endTime)}</div>` : ''}
         </div>` : ''}
       </div>
@@ -1623,64 +1624,157 @@ function submitGoals(){
 }
 
 /* ================= Toast ================= */
-/* ================= LOCATION TAB (nearby gyms) ================= */
-function ensureLocationLoaded(){
-  if(state.location.askedGeo) return;
-  state.location.askedGeo = true;
-  if(!navigator.geolocation){ render(); return; }
+/* ================= NEARBY GYMS (OpenStreetMap) ================= */
+const GYM_RADIUS_KM=15, GYM_CACHE='forge-gyms-cache';
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+Object.assign(state.location,{status:'idle',places:[],radius:GYM_RADIUS_KM,online:[],onlineQ:'',onlineBusy:false,onlineMsg:''});
+let gymShown={};
+
+function gymById(id){ return state.gymbook[id] || GYMS.find(g=>g.id===id) || null; }
+function gymName(id){ const g=gymById(id); return g?g.name:''; }
+async function fetchTimeout(url,opts,ms){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+  try{ return await fetch(url,{...(opts||{}),signal:c.signal}); } finally{ clearTimeout(t); }
+}
+function osmToGym(el){
+  const t=el.tags||{}, name=t.name||t['name:en'];
+  const lat=el.lat!=null?el.lat:(el.center&&el.center.lat), lng=el.lon!=null?el.lon:(el.center&&el.center.lon);
+  if(!name||lat==null||lng==null) return null;
+  const address=[t['addr:housename'],t['addr:street'],t['addr:suburb']||t['addr:neighbourhood'],t['addr:city']||t['addr:town']||t['addr:village']].filter(Boolean).join(', ');
+  return {id:'osm'+el.type[0]+el.id, name, address, lat, lng};
+}
+async function overpassGyms(lat,lng,km){
+  const a='(around:'+(km*1000)+','+lat+','+lng+')';
+  const q='[out:json][timeout:25];(nwr["leisure"="fitness_centre"]'+a+';nwr["amenity"="gym"]'+a+';nwr["leisure"="sports_centre"]["sport"~"fitness|bodybuilding|crossfit|weightlifting"]'+a+';);out center tags 200;';
+  let lastErr;
+  for(const url of OVERPASS){
+    try{
+      const res=await fetchTimeout(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},25000);
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const j=await res.json();
+      return (j.elements||[]).map(osmToGym).filter(Boolean);
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr;
+}
+function ensureLocationLoaded(force){
+  const L=state.location;
+  if(L.status==='locating'||L.status==='loading') return;
+  if(L.askedGeo && !force) return;
+  L.askedGeo=true;
+  if(!navigator.geolocation){ L.status='unavailable'; refreshPicker(); return; }
+  L.status='locating'; refreshPicker();
   navigator.geolocation.getCurrentPosition(
-    pos=>{ state.location.coords = {lat:pos.coords.latitude, lng:pos.coords.longitude}; render(); },
-    ()=>{ render(); }, // denied or unavailable — falls back to DEFAULT_COORDS
-    {enableHighAccuracy:false, timeout:8000, maximumAge:300000}
+    pos=>{ L.coords={lat:pos.coords.latitude, lng:pos.coords.longitude}; loadNearby(); },
+    err=>{ L.status = err.code===1 ? 'denied' : 'unavailable'; refreshPicker(); },
+    {enableHighAccuracy:false, timeout:15000, maximumAge:300000}
   );
 }
-function renderGymRow(g){
-  return `<div class="gym-row" onclick="selectWizardGym('${g.id}')">
-    <div class="gym-icon">${ICON.dumbbell}</div>
-    <div class="gym-info">
-      <div class="gym-name">${g.name}</div>
-      <div class="gym-meta">${ICON.star}${g.rating.toFixed(1)} · ${fmtDistance(g.dist)} away</div>
-    </div>
-    <div class="gym-chev">${ICON.chevRight}</div>
-  </div>`;
+async function loadNearby(){
+  const L=state.location, {lat,lng}=L.coords;
+  const cell=lat.toFixed(2)+','+lng.toFixed(2);
+  let cache=null; try{ cache=JSON.parse(localStorage.getItem(GYM_CACHE)||'null'); }catch(e){}
+  if(cache && cache.cell===cell && Date.now()-cache.t<864e5){ L.places=cache.places; L.radius=cache.radius||GYM_RADIUS_KM; L.status='ok'; refreshPicker(); return; }
+  L.status='loading'; refreshPicker();
+  try{
+    let places=await overpassGyms(lat,lng,GYM_RADIUS_KM), radius=GYM_RADIUS_KM;
+    if(places.length<5){ try{ const more=await overpassGyms(lat,lng,30); if(more.length>places.length){ places=more; radius=30; } }catch(e){} }
+    L.places=places; L.radius=radius; L.status='ok';
+    try{ localStorage.setItem(GYM_CACHE,JSON.stringify({cell,t:Date.now(),places,radius})); }catch(e){}
+  }catch(e){
+    if(cache && cache.cell===cell){ L.places=cache.places; L.radius=cache.radius||GYM_RADIUS_KM; L.status='ok'; }
+    else { L.places=[]; L.status='error'; }
+  }
+  refreshPicker();
 }
-
-/* ---- Gym picker (used inside the workout wizard, when adding a workout) ---- */
+async function searchOnline(){
+  const L=state.location, q=(state.wizard.gymQuery||'').trim();
+  if(q.length<2||L.onlineBusy) return;
+  L.onlineBusy=true; L.onlineMsg=''; refreshPicker();
+  try{
+    const c=L.coords;
+    let url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&q='+encodeURIComponent(q);
+    if(c) url+='&viewbox='+[c.lng-0.5,c.lat+0.5,c.lng+0.5,c.lat-0.5].join(',');
+    const res=await fetchTimeout(url,{},15000);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const rows=await res.json();
+    L.online=rows.map(r=>{
+      const parts=String(r.display_name||'').split(',').map(x=>x.trim());
+      return {id:'nom'+String(r.osm_type||'x')[0]+r.osm_id, name:r.name||parts[0], address:parts.slice(1,4).join(', '), lat:Number(r.lat), lng:Number(r.lon)};
+    }).filter(g=>g.name&&isFinite(g.lat)&&isFinite(g.lng));
+    L.onlineQ=q;
+    L.onlineMsg=L.online.length?'':'No online results for "'+q+'". You can add it yourself below.';
+  }catch(e){ L.onlineMsg='Online search failed. Check your internet and try again.'; }
+  L.onlineBusy=false; refreshPicker();
+}
+function addCustomGym(){
+  const name=(state.wizard.gymQuery||'').trim(); if(!name) return;
+  const g={id:'c'+Date.now(), name, address:'Added by me', lat:null, lng:null};
+  gymShown[g.id]=g; selectGymById(g.id);
+}
+function gymList(){
+  const L=state.location, c=L.coords, q=(state.wizard.gymQuery||'').trim(), seen=new Set(), out=[];
+  const add=(g,always)=>{
+    const key=g.name.toLowerCase().trim(); if(seen.has(key)) return;
+    const dist=(c&&g.lat!=null)?distanceKm(c.lat,c.lng,g.lat,g.lng):null;
+    if(!always && c && dist!==null && dist>L.radius) return;
+    if(q && !gymMatches(g,q)) return;
+    seen.add(key); out.push({...g,dist});
+  };
+  L.places.forEach(g=>add(g,true));
+  if(L.onlineQ===q) L.online.forEach(g=>add(g,true));
+  Object.values(state.gymbook).forEach(g=>add(g,g.lat==null));
+  GYMS.forEach(g=>add(g,false));
+  out.sort((a,b)=> a.dist===null&&b.dist===null ? a.name.localeCompare(b.name) : a.dist===null?1 : b.dist===null?-1 : a.dist-b.dist);
+  return out;
+}
+function renderGymRow(g){
+  const meta=[g.dist!=null?fmtDistance(g.dist)+' away':'', g.address].filter(Boolean).join(' · ');
+  return '<div class="gym-row" onclick="selectGymById(\''+g.id+'\')"><div class="gym-icon">'+ICON.dumbbell+'</div><div class="gym-info"><div class="gym-name">'+esc(g.name)+'</div><div class="gym-meta">'+esc(meta)+'</div></div><div class="gym-chev">'+ICON.chevRight+'</div></div>';
+}
+function refreshPicker(){
+  if(!state.modal || state.modal.kind!=='pickGym') return;
+  const el=document.getElementById('pick-gym-list'); if(el) el.innerHTML=renderPickGymListInner();
+}
+function renderPickGymListInner(){
+  const L=state.location, q=(state.wizard.gymQuery||'').trim(), list=gymList();
+  gymShown={}; list.forEach(g=>gymShown[g.id]=g);
+  const note=t=>'<p style="color:var(--text-dim);font-size:12.5px;line-height:1.5;padding:4px 2px 10px">'+t+'</p>';
+  const retry=(fn,label)=>'<button class="btn btn-ghost btn-block" style="margin-bottom:12px" onclick="'+fn+'">'+label+'</button>';
+  let status='';
+  if(L.status==='locating') status=note('Getting your location…');
+  else if(L.status==='loading') status=note('Finding gyms near you…');
+  else if(L.status==='ok') status=note(L.places.length+' gyms found within '+L.radius+' km of you.');
+  else if(L.status==='denied') status=note('Location is blocked, so I can\'t find gyms near you. In Chrome, tap the icon left of the address, then Permissions, and allow Location. Or search by name below.')+retry('ensureLocationLoaded(true)','Try location again');
+  else if(L.status==='unavailable') status=note('Couldn\'t get your location. Turn on your phone\'s location and try again.')+retry('ensureLocationLoaded(true)','Try location again');
+  else if(L.status==='error') status=note('Couldn\'t load nearby gyms. Check your internet.')+retry('loadNearby()','Retry');
+  let body=list.length?list.slice(0,80).map(renderGymRow).join(''):'<p style="color:var(--text-faint);font-size:13px;padding:6px 2px 10px;">'+(q?'No gyms match "'+esc(q)+'" yet.':'No gyms to show.')+'</p>';
+  let actions='';
+  if(q.length>=2){
+    actions+='<div style="height:6px"></div>';
+    actions+= L.onlineBusy ? note('Searching online…') : '<button class="btn btn-ghost btn-block" style="margin-bottom:10px" onclick="searchOnline()">Search "'+esc(q)+'" online</button>';
+    if(L.onlineMsg && L.onlineQ!==q || (L.onlineMsg&&!L.onlineBusy)) actions+=note(esc(L.onlineMsg));
+    actions+='<button class="btn btn-ghost btn-block" onclick="addCustomGym()">Add "'+esc(q)+'" as my gym</button>';
+  }
+  return status+body+actions;
+}
 function openGymPicker(){
-  state.wizard.gymQuery = '';
-  state.modal = {kind:'pickGym'};
+  state.wizard.gymQuery='';
+  state.modal={kind:'pickGym'};
   ensureLocationLoaded();
   render();
 }
-function backToWizardDetails(){
-  state.modal = {kind:'wizard'};
-  render();
-}
+function backToWizardDetails(){ state.modal={kind:'wizard'}; render(); }
 function renderPickGymModal(){
-  return `<div class="sheet-head"><h2>Select Gym</h2><button class="icon-btn" onclick="backToWizardDetails()">${ICON.x}</button></div>
-  <div class="sheet-body">
-    <div class="gym-search">
-      ${ICON.search}
-      <input type="text" placeholder="Search gyms…" value="${state.wizard.gymQuery||''}" oninput="onPickGymSearch(this.value)">
-    </div>
-    <div id="pick-gym-list">${renderPickGymListInner()}</div>
-  </div>`;
+  return '<div class="sheet-head"><h2>Select Gym</h2><button class="icon-btn" onclick="backToWizardDetails()">'+ICON.x+'</button></div>'+
+  '<div class="sheet-body"><div class="gym-search">'+ICON.search+'<input type="text" placeholder="Search gyms…" value="'+esc(state.wizard.gymQuery||'')+'" oninput="onPickGymSearch(this.value)"></div><div id="pick-gym-list">'+renderPickGymListInner()+'</div></div>';
 }
-function renderPickGymListInner(){
-  const base = state.location.coords || DEFAULT_COORDS;
-  const withDist = GYMS.map(g=>({...g, dist:distanceKm(base.lat, base.lng, g.lat, g.lng)}));
-  const q = (state.wizard.gymQuery||'').trim();
-  const list = (q ? withDist.filter(g=>gymMatches(g,q)) : withDist).sort((a,b)=>a.dist-b.dist);
-  return list.length ? list.map(g=>renderGymRow(g,'pick')).join('') : '<p style="color:var(--text-faint);font-size:13px;padding:10px 2px;">No gyms match.</p>';
-}
-function onPickGymSearch(v){
-  state.wizard.gymQuery = v;
-  const el = document.getElementById('pick-gym-list');
-  if(el) el.innerHTML = renderPickGymListInner();
-}
-function selectWizardGym(id){
-  state.wizard.gym = id;
-  state.modal = {kind:'wizard'};
+function onPickGymSearch(v){ state.wizard.gymQuery=v; state.location.onlineMsg=''; refreshPicker(); }
+function selectGymById(id){
+  const g=gymShown[id]; if(!g) return;
+  if(!GYMS.some(x=>x.id===id)) state.gymbook[id]={id:g.id,name:g.name,address:g.address||'',lat:g.lat,lng:g.lng};
+  state.wizard.gym=id;
+  state.modal={kind:'wizard'};
   render();
 }
 
@@ -1698,13 +1792,14 @@ const STORE_KEY='forge-data-v1';
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
 function snapshot(){
   return {app:'forge', version:1, setupDone:state.setupDone, user:state.user, workouts:state.workouts,
-    food:state.food, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
+    food:state.food, gymbook:state.gymbook, goals:state.calories.goals, weights:state.weights, draft:state.wizard};
 }
 function applyData(d){
   state.setupDone=!!d.setupDone;
   Object.assign(state.user, d.user||{});
   state.workouts=d.workouts||{};
   state.food=d.food||[];
+  state.gymbook=d.gymbook||{};
   state.weights=d.weights||{};
   if(d.goals) state.calories.goals=d.goals;
   state.wizard=d.draft||null;
