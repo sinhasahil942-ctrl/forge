@@ -1026,7 +1026,7 @@ function renderDayModal(key){
       </div>
       ${entry.notes ? `<div class="divider"></div><div style="font-size:13px;color:var(--text-dim);line-height:1.5;">"${esc(entry.notes)}"</div>` : ''}
     </div>
-    <div class="sheet-foot"><button class="btn btn-ghost btn-block" onclick="deleteEntry('${key}')">Delete Entry</button></div>`;
+    <div class="sheet-foot"><button class="btn btn-ghost" onclick="deleteEntry('${key}')">Delete</button><button class="btn btn-primary btn-block" onclick="editWorkout('${key}')">Edit Workout</button></div>`;
   }
 
   if(entry && entry.type==='rest'){
@@ -1061,6 +1061,7 @@ function markRest(key){
 function deleteEntry(key){
   if(!confirm('Delete this workout?')) return;
   delete state.workouts[key];
+  if(state.wizard && state.wizard.date===key) state.wizard=null;
   closeModal();
   showToast('Workout deleted');
 }
@@ -1076,6 +1077,17 @@ function startWizard(key){
     showPicker:false, customText:'', startTime:'', endTime:'', gym:null, gymQuery:''
   };
   state.modal = {kind:'wizard', date:key};
+  render();
+}
+function editWorkout(key){
+  if(state.wizard && state.wizard.date!==key && !confirm('You have an unfinished workout on '+fmtDate(state.wizard.date)+'. Discard it?')) return;
+  if(!state.wizard || state.wizard.date!==key){
+    const e=JSON.parse(JSON.stringify(state.workouts[key]));
+    state.wizard={date:key, editing:true, step:'details', type:e.workoutType, name:e.name, exercises:e.exercises,
+      intensity:e.intensity, rating:e.rating, notes:e.notes||'', showPicker:false, customText:'',
+      startTime:e.startTime||'', endTime:e.endTime||'', gym:e.gym||null, gymQuery:''};
+  }
+  state.modal={kind:'wizard', date:key};
   render();
 }
 function renderWizard(){
@@ -1148,7 +1160,7 @@ function renderWizard(){
   </div>
   <div class="sheet-foot">
     <button class="btn btn-ghost" style="flex:0 0 52px" onclick="state.wizard.step='exercises';render()">${ICON.chevLeft}</button>
-    <button class="btn btn-primary btn-block" onclick="saveWorkout()">Save Workout</button>
+    <button class="btn btn-primary btn-block" onclick="saveWorkout()">${w.editing?'Save Changes':'Save Workout'}</button>
   </div>`;
 }
 function onWizTimeChange(which, val){
@@ -1164,7 +1176,7 @@ function wizDurationLabel(){
 }
 function pickType(t){
   state.wizard.type = t;
-  state.wizard.name = t+' Day';
+  if(!state.wizard.name || TYPES.some(x=>state.wizard.name===x+' Day')) state.wizard.name = t+' Day';
   state.wizard.step = 'exercises';
   render();
 }
@@ -1243,9 +1255,10 @@ function saveWorkout(){
     startTime:w.startTime||null, endTime:w.endTime||null, gym:w.gym||null,
     exercises:w.exercises, setsCount, duration
   };
-  state.modal = {kind:'success', date:w.date};
+  state.modal = w.editing ? {kind:'day', date:w.date} : {kind:'success', date:w.date};
   state.wizard = null;
   render();
+  if(w.editing) showToast('Workout updated');
 }
 function renderSuccess(key){
   const entry = state.workouts[key];
