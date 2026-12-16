@@ -359,6 +359,21 @@ a{color:inherit;text-decoration:none;}
 .mrow .mb i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .mrow .mv{width:92px;text-align:right;font-size:11.5px;color:var(--text-dim);line-height:1.3}
 .mrow.sel .mn{color:var(--accent)}
+.ptabs{display:flex;gap:6px;margin:0 0 14px}
+.ptab{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);border-radius:12px;padding:10px 2px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ptab.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.lsearch{position:relative;margin-bottom:12px}
+.lsearch input{width:100%;box-sizing:border-box;padding:12px 40px 12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit}
+.lsearch input:focus{outline:none;border-color:var(--accent)}
+.lsearch .lx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--text-faint);font-size:20px;cursor:pointer}
+.lgrp{border:1px solid var(--border);background:var(--surface);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.lgrp .lh{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lgrp .lh b{flex:1;font-family:var(--font-display);font-size:16px;letter-spacing:.02em}
+.lgrp .lh span{font-size:12px;color:var(--text-faint);font-weight:700}
+.lgrp .lh i{font-style:normal;color:var(--text-faint);transition:transform .15s;display:inline-block}
+.lgrp.open .lh i{transform:rotate(90deg);color:var(--accent)}
+.lgrp .lb{padding:0 14px 6px;border-top:1px solid var(--border)}
+.minicard{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wk-note{font-size:11.5px;color:var(--text-faint);line-height:1.5;margin-top:12px}
 .set-actions{display:flex;gap:22px;}
 .lib-row .n{flex:1;min-width:0;padding-right:8px;}
@@ -1493,26 +1508,39 @@ function renderSuccess(key){
 }
 
 /* ================= PROGRESS TAB ================= */
+function setProgTab(t){ state.progTab=t; render(); window.scrollTo(0,0); }
+function progTabBar(){
+  const cur=state.progTab||'overview';
+  return `<div class="ptabs">${[['overview','Overview'],['muscles','Muscles'],['weight','Weight'],['lifts','Lifts']].map(([k,l])=>`<div class="ptab ${cur===k?'on':''}" onclick="setProgTab('${k}')">${l}</div>`).join('')}</div>`;
+}
 function renderProgressTab(){
-  const s = computeStats();
-  const maxFreq = Math.max(1,...WEEKDAYS.map(d=>s.freq[d]));
-
+  const cur=state.progTab||'overview';
   return `
   <div class="tab-header"><div class="tab-header-row"><div class="tab-title-group"><img class="tab-logo" src="${LOGO_DATA_URI}" alt="FORGE logo"><h1>Progress</h1></div></div></div>
-
-  ${renderWeightCard()}
-
+  ${progTabBar()}
+  ${cur==='muscles'?renderBodyMap():cur==='weight'?renderWeightCard():cur==='lifts'?renderLiftsTab():renderOverview()}`;
+}
+function renderOverview(){
+  const s = computeStats();
+  const maxFreq = Math.max(1,...WEEKDAYS.map(d=>s.freq[d]));
+  const cut7=dateKey(addDays(today,-6));
+  const wk=allWorkoutEntries().filter(e=>e[0]>=cut7).length;
+  const wkeys=Object.keys(state.weights).sort(), wl=wkeys[wkeys.length-1], wp=wkeys[wkeys.length-2];
+  const wd=wp?Math.round((state.weights[wl]-state.weights[wp])*10)/10:null;
+  const top=Object.values(computeBest()).flat().filter(o=>o.weight!=null).sort((a,b)=>b.weight-a.weight).slice(0,3);
+  return `
   <div class="grid-2" style="margin-bottom:14px;">
-    <div class="chart-card" style="margin-bottom:0;">
-      <div class="head"><h4>Total Workouts</h4></div>
-      <div class="h-display" style="font-size:34px;color:var(--accent)">${s.totalWorkouts}</div>
-    </div>
-    <div class="chart-card" style="margin-bottom:0;">
-      <div class="head"><h4>Current Streak</h4></div>
-      <div class="h-display" style="font-size:34px;">${s.streak}<span style="font-size:15px;color:var(--text-faint);font-family:var(--font-body);font-weight:700"> days</span></div>
-    </div>
+    <div class="chart-card" style="margin-bottom:0;"><div class="head"><h4>This Week</h4></div><div class="h-display" style="font-size:34px;color:var(--accent)">${wk}<span style="font-size:15px;color:var(--text-faint);font-family:var(--font-body);font-weight:700"> workouts</span></div></div>
+    <div class="chart-card" style="margin-bottom:0;"><div class="head"><h4>Current Streak</h4></div><div class="h-display" style="font-size:34px;">${s.streak}<span style="font-size:15px;color:var(--text-faint);font-family:var(--font-body);font-weight:700"> days</span></div></div>
   </div>
-
+  <div class="grid-2" style="margin-bottom:14px;">
+    <div class="chart-card minicard" style="margin-bottom:0;" onclick="setProgTab('weight')"><div class="head"><h4>Body Weight</h4><span class="sub">›</span></div><div class="h-display" style="font-size:30px;">${wl?state.weights[wl]:'—'}<span style="font-size:14px;color:var(--text-faint);font-family:var(--font-body);font-weight:700"> kg</span></div>${wd!==null?`<div style="font-size:11.5px;color:var(--text-faint);margin-top:2px">${wd>0?'+':''}${wd} kg since last</div>`:''}</div>
+    <div class="chart-card" style="margin-bottom:0;"><div class="head"><h4>Total Workouts</h4></div><div class="h-display" style="font-size:30px;">${s.totalWorkouts}</div></div>
+  </div>
+  <div class="chart-card minicard" style="margin-bottom:14px;" onclick="setProgTab('lifts')">
+    <div class="head"><h4>Top Lifts</h4><span class="sub">See all ›</span></div>
+    ${top.length?top.map(o=>`<div class="lib-row"><span class="n">${esc(o.name)}<div style="font-size:11px;font-weight:500;color:var(--text-faint);margin-top:2px">${o.muscle}</div></span><span class="best has">${bestText(o)}</span></div>`).join(''):'<p style="color:var(--text-faint);font-size:12.5px;margin:6px 0 0">Your heaviest lifts will show here once you log weights.</p>'}
+  </div>
   <div class="dashboard-grid">
     <div class="chart-card" style="margin-bottom:0;">
       <div class="head"><h4>Workout Frequency</h4><span class="sub">All time</span></div>
@@ -1524,23 +1552,43 @@ function renderProgressTab(){
           </div>`).join('')}
       </div>
     </div>
-
     <div class="chart-card" style="margin-bottom:0;">
       <div class="head"><h4>Monthly Consistency</h4><span class="sub">${MONTH_NAMES[state.viewMonth]}</span></div>
       <div class="consistency-ring-wrap">
         ${renderRing(s.consistency)}
         <div>
           <div class="h-display" style="font-size:22px;">${s.monthWorkouts} sessions logged</div>
-          <div style="font-size:12px;color:var(--text-faint);margin-top:4px;line-height:1.5;">You've trained on ${s.consistency}% of days so far this month. Keep the streak alive.</div>
+          <div style="font-size:12px;color:var(--text-faint);margin-top:4px;line-height:1.5;">You've trained on ${s.consistency}% of days so far this month.</div>
         </div>
       </div>
     </div>
-  </div>
-
-  ${renderBodyMap()}
-  <div class="section-title"><h3>Best Lifts</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">Every exercise</span></div>
-  ${renderBestLifts()}
-  `;
+  </div>`;
+}
+/* Lifts tab: search + collapsible muscle groups */
+function liftToggle(m){ state.liftOpen=state.liftOpen||{}; state.liftOpen[m]=!state.liftOpen[m]; refreshLifts(); }
+function liftSearch(v){ state.liftQ=v; refreshLifts(); const x=document.getElementById('lift-x'); if(x) x.style.display=v?'flex':'none'; }
+function liftClear(){ state.liftQ=''; const i=document.getElementById('lift-q'); if(i){ i.value=''; i.focus(); } liftSearch(''); }
+function refreshLifts(){ const el=document.getElementById('lift-list'); if(el) el.innerHTML=renderLiftList(); }
+function renderLiftsTab(){
+  const q=state.liftQ||'';
+  return `<div class="lsearch"><input id="lift-q" type="search" placeholder="Search all exercises" value="${esc(q)}" oninput="liftSearch(this.value)" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="lx" id="lift-x" style="display:${q?'flex':'none'}" onclick="liftClear()" aria-label="Clear">×</div></div>
+  <div id="lift-list">${renderLiftList()}</div>`;
+}
+function renderLiftList(){
+  const g=computeBest(), order=[...MUSCLES,'Other'].filter(m=>g[m]&&g[m].length);
+  if(!order.length) return '<p style="color:var(--text-faint);font-size:13px;">Log a workout and every exercise will show up here with your best weight.</p>';
+  const q=(state.liftQ||'').trim().toLowerCase(), open=state.liftOpen||{};
+  const row=o=>`<div class="lib-row"><span class="n">${esc(o.name)}${o.date?`<div style="font-size:11px;font-weight:500;color:var(--text-faint);margin-top:2px">${fmtDate(o.date).split(', ')[1]}</div>`:''}</span><span class="best ${o.weight!=null||o.maxReps!=null||o.dur!=null?'has':''}">${bestText(o)}</span></div>`;
+  let out='', shown=0;
+  order.forEach(m=>{
+    let list=g[m];
+    if(q && !m.toLowerCase().includes(q)) list=list.filter(o=>o.name.toLowerCase().includes(q));
+    if(!list.length) return;
+    shown++;
+    const isOpen=q?true:!!open[m];
+    out+=`<div class="lgrp ${isOpen?'open':''}"><div class="lh" onclick="liftToggle('${m}')"><b>${m}</b><span>${list.length}${q?' match'+(list.length===1?'':'es'):' exercise'+(list.length===1?'':'s')}</span><i>›</i></div>${isOpen?`<div class="lb">${list.map(row).join('')}</div>`:''}</div>`;
+  });
+  return shown?out:`<p style="color:var(--text-faint);font-size:13px;">No exercise matches "${esc(state.liftQ)}".</p>`;
 }
 function computeBest(){
   const map={};
@@ -2260,8 +2308,8 @@ function weightChartsHTML(){
   h+=title('Daily weight')+weightChartSVG('daily');
   if(wk.length>=2){
     const d=Math.round((wk[wk.length-1].v-wk[wk.length-2].v)*10)/10;
-    h+=title('Weekly average')+weightChartSVG('weekly')+`<div class="wk-note" style="margin-top:4px">This week averages <b style="color:var(--text-dim)">${wk[wk.length-1].v} kg</b> (${d>0?'+':''}${d} kg vs last week). The weekly graph is built automatically from your daily entries, using each week's average so water and food swings don't distort the trend.</div>`;
-  } else h+=`<div class="wk-note">A weekly average graph will appear on its own once you've logged weight in 2 different weeks.</div>`;
+    h+=title('Weekly average')+weightChartSVG('weekly')+`<div class="wk-note" style="margin-top:4px">This week avg <b style="color:var(--text-dim)">${wk[wk.length-1].v} kg</b> (${d>0?'+':''}${d} kg vs last week)</div>`;
+  } else h+=`<div class="wk-note">Weekly graph appears once you've logged 2 different weeks.</div>`;
   return h;
 }
 function renderWeightCard(){
@@ -2270,6 +2318,7 @@ function renderWeightCard(){
   const diff=prev?Math.round((state.weights[last]-state.weights[prev])*10)/10:null;
   const list=(state.wAll?keys:keys.slice(-5)).slice().reverse();
   const btnS='width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;';
+  const showForm=state.wLog||!keys.length, showList=state.wList&&keys.length;
   return `<div class="chart-card" style="margin-bottom:14px;">
     <div class="head"><h4>Body Weight</h4><span class="sub">${last?'Logged '+fmtDate(last).split(', ')[1]:'Not logged yet'}</span></div>
     <div class="weight-row">
@@ -2277,14 +2326,18 @@ function renderWeightCard(){
       ${diff!==null?`<div class="trend-pill">${diff>0?'+':''}${diff} kg since last</div>`:''}
     </div>
     ${weightChartsHTML()}
-    <div style="display:flex;gap:8px;margin-top:14px">
+    <div style="display:flex;gap:8px;margin-top:16px">
+      ${keys.length?`<button class="btn ${showForm?'btn-ghost':'btn-primary'} btn-block" onclick="state.wLog=${showForm?'false':'true'};render()">${showForm?'Cancel':'+ Log weight'}</button>`:''}
+      ${keys.length?`<button class="btn btn-ghost btn-block" onclick="state.wList=!state.wList;render()">${showList?'Hide entries':'Entries ('+keys.length+')'}</button>`:''}
+    </div>
+    ${showForm?`<div style="display:flex;gap:8px;margin-top:12px">
       <div class="field" style="flex:1"><input id="in-weight" type="number" step="0.1" inputmode="decimal" placeholder="Weight (kg)"></div>
       <button class="btn btn-primary" onclick="logWeight()">Log</button>
     </div>
-    <div class="field" style="margin-top:8px"><label>Date</label><input id="in-wdate" type="date" value="${todayKey}" max="${todayKey}"></div>
-    ${keys.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span style="font-size:12px;font-weight:700;color:var(--text-dim)">Log</span><button class="btn ${state.wEdit?'btn-primary':'btn-ghost'}" style="padding:5px 12px;min-height:0;font-size:11.5px" onclick="state.wEdit=!state.wEdit;render()">${state.wEdit?'Done':'Edit log'}</button></div>`:''}
+    <div class="field" style="margin-top:8px"><label>Date</label><input id="in-wdate" type="date" value="${todayKey}" max="${todayKey}"></div>`:''}
+    ${showList?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><span style="font-size:12px;font-weight:700;color:var(--text-dim)">Log</span><button class="btn ${state.wEdit?'btn-primary':'btn-ghost'}" style="padding:5px 12px;min-height:0;font-size:11.5px" onclick="state.wEdit=!state.wEdit;render()">${state.wEdit?'Done':'Edit log'}</button></div>
     <div style="margin-top:6px">${list.map(k=>`<div class="lib-row"><span class="n">${fmtDate(k).split(', ')[1]}</span><span class="best has" style="margin-right:10px">${state.weights[k]} kg</span>${state.wEdit?`<span class="acts" style="display:flex;gap:8px"><span onclick="editWeight('${k}')" aria-label="Edit" style="${btnS}color:var(--accent);background:rgba(24,224,172,.12);border:1px solid rgba(24,224,172,.4)"><span style="width:18px;height:18px;display:block">${ICON.pencil}</span></span><span onclick="deleteWeight('${k}')" aria-label="Delete" style="${btnS}color:#ff5a5f;background:rgba(255,90,95,.14);border:1px solid rgba(255,90,95,.45)"><span style="width:18px;height:18px;display:block">${ICON.x}</span></span></span>`:''}</div>`).join('')}</div>
-    ${keys.length>5?`<div style="text-align:center;margin-top:8px"><button class="btn btn-ghost" style="padding:6px 14px;min-height:0;font-size:12px" onclick="state.wAll=!state.wAll;render()">${state.wAll?'Show less':'Show all '+keys.length+' entries'}</button></div>`:''}
+    ${keys.length>5?`<div style="text-align:center;margin-top:8px"><button class="btn btn-ghost" style="padding:6px 14px;min-height:0;font-size:12px" onclick="state.wAll=!state.wAll;render()">${state.wAll?'Show less':'Show all '+keys.length+' entries'}</button></div>`:''}`:''}
   </div>`;
 }
 function logWeight(){
@@ -2292,7 +2345,7 @@ function logWeight(){
   if(!(v>20 && v<400)){ showToast('Enter your weight in kg'); return; }
   const dEl=document.getElementById('in-wdate'); let k=(dEl&&dEl.value)||todayKey; if(k>todayKey) k=todayKey;
   const had=state.weights[k]!=null;
-  state.weights[k]=v; syncUserWeight();
+  state.weights[k]=v; syncUserWeight(); state.wLog=false;
   render(); showToast(had?'Entry updated':'Weight logged');
 }
 function editWeight(k){
