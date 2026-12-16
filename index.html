@@ -341,6 +341,25 @@ a{color:inherit;text-decoration:none;}
 .exercise-row.ss{border-left:3px solid var(--accent);padding-left:10px;}
 .set-row.drop{margin-left:12px;}
 .set-row .idx.dropmark{color:var(--accent);font-size:14px;}
+.holo{position:relative;border:1px solid rgba(24,224,172,.28);border-radius:18px;background:radial-gradient(120% 90% at 50% 35%,rgba(24,224,172,.13),rgba(8,9,10,0) 70%),#070d0c;overflow:hidden;padding:12px 8px 4px;margin-bottom:12px;}
+.holo::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(24,224,172,.07) 0 1px,transparent 1px 4px);pointer-events:none;z-index:2;}
+.holo::after{content:'';position:absolute;left:0;right:0;height:70px;top:-70px;background:linear-gradient(180deg,transparent,rgba(24,224,172,.20),transparent);animation:holoscan 5.5s linear infinite;pointer-events:none;z-index:2;}
+@keyframes holoscan{to{transform:translateY(560px)}}
+@media (prefers-reduced-motion:reduce){.holo::after{display:none}}
+.holo svg{display:block;width:100%;height:auto;position:relative;z-index:1}
+.hm{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.holo-tabs{display:flex;gap:8px;margin:2px 0 12px}
+.holo-tab{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);border-radius:12px;padding:9px 4px;font-size:12.5px;font-weight:700;text-align:center;cursor:pointer;}
+.holo-tab.on{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.holo-tab.lock{opacity:.5}
+.holo-tab small{display:block;font-size:9.5px;font-weight:600;margin-top:2px;opacity:.9}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--border);cursor:pointer}
+.mrow .mn{width:84px;font-size:13px;font-weight:700}
+.mrow .mb{flex:1;height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.mrow .mb i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.mrow .mv{width:92px;text-align:right;font-size:11.5px;color:var(--text-dim);line-height:1.3}
+.mrow.sel .mn{color:var(--accent)}
+.wk-note{font-size:11.5px;color:var(--text-faint);line-height:1.5;margin-top:12px}
 .set-actions{display:flex;gap:22px;}
 .lib-row .n{flex:1;min-width:0;padding-right:8px;}
 .lib-row .acts{display:flex;gap:8px;flex-shrink:0;}
@@ -1518,7 +1537,7 @@ function renderProgressTab(){
     </div>
   </div>
 
-  ${renderMuscleCard()}
+  ${renderBodyMap()}
   <div class="section-title"><h3>Best Lifts</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">Every exercise</span></div>
   ${renderBestLifts()}
   `;
@@ -1556,6 +1575,115 @@ function renderBestLifts(){
   return order.map(m=>`<div class="lib-group"><h4>${m}</h4>${g[m].map(o=>`
     <div class="lib-row"><span class="n">${esc(o.name)}${o.date?`<div style="font-size:11px;font-weight:500;color:var(--text-faint);margin-top:2px">${fmtDate(o.date).split(', ')[1]}</div>`:''}</span><span class="best ${o.weight!=null||o.maxReps!=null||o.dur!=null?'has':''}">${bestText(o)}</span></div>`).join('')}</div>`).join('');
 }
+
+/* ---------------- Hologram body map ---------------- */
+const BODY={
+  center:'<ellipse cx="0" cy="26" rx="14" ry="18"/><path d="M-7 42L-7 60L7 60L7 42Z"/>',
+  base:'<path d="M0 60L8 60C22 62 34 64 42 68L40 80C38 96 34 110 30 128C27 142 25 156 25 170C26 180 28 190 29 200L0 200Z"/>'+
+       '<path d="M40 70C50 70 58 76 58 88C60 108 58 128 55 150L43 150C41 130 38 104 40 70Z"/>'+
+       '<path d="M43 152C50 152 57 154 56 160C58 180 58 200 56 214L47 214C44 196 41 174 43 152Z"/>'+
+       '<path d="M46 216C50 214 58 216 58 222C58 232 56 240 52 244C48 242 46 232 46 216Z"/>'+
+       '<path d="M1 198C16 196 32 198 34 208C38 240 36 270 32 298C34 320 34 350 28 386L25 404L8 404L10 386C6 352 6 320 8 298C2 270 0 230 1 198Z"/>',
+  front:{
+    Shoulders:'<path d="M40 68C50 68 58 74 58 88C58 98 54 104 50 106C44 102 40 96 38 86C37 78 38 72 40 68Z"/>',
+    Chest:'<path d="M3 72C12 70 26 70 38 76C40 90 36 102 28 108C18 112 8 110 3 104Z"/>',
+    Biceps:'<path d="M43 108C50 108 57 112 57 124C58 134 56 142 54 150L44 150C42 140 41 120 43 108Z"/>',
+    Forearms:'<path d="M44 154C50 154 56 156 56 162C58 180 58 196 56 212L47 212C45 196 42 176 44 154Z"/>',
+    Abs:'<rect x="3" y="112" width="17" height="14" rx="3"/><rect x="3" y="129" width="17" height="14" rx="3"/><rect x="3" y="146" width="16" height="14" rx="3"/><rect x="3" y="163" width="15" height="13" rx="3"/><path d="M23 114C28 126 28 150 24 176L21 176L21 114Z"/>',
+    Quads:'<path d="M2 204C14 200 30 202 34 212C37 240 35 268 31 292C24 298 12 298 6 292C2 266 0 232 2 204Z"/>',
+    Calves:'<path d="M9 310C18 308 28 312 30 322C32 346 29 368 26 384C20 388 14 388 11 384C7 366 6 336 9 310Z"/>'
+  },
+  back:{
+    Shoulders:'<path d="M40 68C50 68 58 74 58 88C58 98 54 104 50 106C44 102 40 96 38 86C37 78 38 72 40 68Z"/>',
+    Back:'<path d="M0 56L8 58C20 62 32 66 40 72C34 80 24 86 14 92L0 100Z"/><path d="M3 104C16 96 30 90 38 84C40 100 36 122 28 142C24 150 22 158 22 164L3 164Z"/><path d="M3 167L22 167L24 187L3 191Z"/>',
+    Triceps:'<path d="M43 104C50 104 57 110 57 122C58 134 56 144 54 152L44 152C42 140 41 120 43 104Z"/>',
+    Forearms:'<path d="M44 154C50 154 56 156 56 162C58 180 58 196 56 212L47 212C45 196 42 176 44 154Z"/>',
+    Glutes:'<path d="M2 192C16 186 32 190 34 204C34 216 26 224 16 224C8 224 2 218 2 208Z"/>',
+    Hamstrings:'<path d="M2 228C14 226 30 228 34 238C36 258 34 278 30 294C24 300 12 300 6 294C2 276 0 250 2 228Z"/>',
+    Calves:'<path d="M9 306C18 302 30 306 31 320C33 342 30 364 26 382C20 388 14 388 11 384C7 364 5 330 9 306Z"/>'
+  }
+};
+const MAP_MUSCLES=['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Abs','Quads','Hamstrings','Glutes','Calves'];
+const MAP_NEED={month:6, lifeWorkouts:12, lifeDays:30};
+function daysSince(k){ return Math.round((today-parseDateKey(k))/864e5); }
+function agoText(k){ const d=daysSince(k); return d<=0?'today':d===1?'yesterday':d+' days ago'; }
+function mapState(){
+  const ents=allWorkoutEntries(), first=ents.map(e=>e[0]).sort()[0];
+  const cut30=dateKey(addDays(today,-29));
+  const m30=ents.filter(e=>e[0]>=cut30).length;
+  const span=first?daysSince(first):0;
+  return {
+    monthOk: m30>=MAP_NEED.month, monthLeft: Math.max(0,MAP_NEED.month-m30),
+    lifeOk: span>=MAP_NEED.lifeDays && ents.length>=MAP_NEED.lifeWorkouts,
+    lifeLeft: Math.max(0,MAP_NEED.lifeDays-span), lifeWLeft: Math.max(0,MAP_NEED.lifeWorkouts-ents.length)
+  };
+}
+function muscleStats(range){
+  const cut = range==='week' ? dateKey(addDays(today,-6)) : range==='month' ? dateKey(addDays(today,-29)) : '0000-00-00';
+  const st={}; let workouts=0, cardio=0;
+  allWorkoutEntries().forEach(([k,w])=>{
+    if(k<cut) return; workouts++;
+    const seen=new Set();
+    (w.exercises||[]).forEach(ex=>{
+      const m=exMuscle(ex);
+      if(m==='Cardio'){ cardio++; return; }
+      if(!MAP_MUSCLES.includes(m)) return;
+      const o=st[m]||(st[m]={sets:0,days:0,last:''});
+      o.sets+=(ex.sets||[]).length; if(!seen.has(m)){ seen.add(m); o.days++; }
+      if(k>o.last) o.last=k;
+    });
+  });
+  return {st,workouts,cardio};
+}
+function holoColor(sets,max,sel){
+  if(!sets) return `fill="rgba(125,135,145,.07)" stroke="${sel?'#fff':'rgba(125,135,145,.38)'}"`;
+  const l=sets/max, a=(0.22+0.68*l).toFixed(2);
+  return `fill="rgba(24,224,172,${a})" stroke="${sel?'#fff':'rgba(130,255,224,.9)'}"`;
+}
+function figSVG(side,cx,st,max,sel){
+  const F=BODY[side], both=x=>x+`<g transform="scale(-1,1)">${x}</g>`;
+  let h=`<g transform="translate(${cx},0)"><g fill="rgba(24,224,172,.045)" stroke="rgba(24,224,172,.40)" stroke-width="1" stroke-linejoin="round">${BODY.center}${both(BODY.base)}</g>`;
+  Object.keys(F).forEach(m=>{
+    const sets=(st[m]||{}).sets||0, hot=max&&sets/max>=0.6;
+    h+=`<g class="hm" onclick="selMuscle('${m}')" ${holoColor(sets,max,sel===m)} stroke-width="${sel===m?1.8:1}" stroke-linejoin="round" ${hot?'filter="url(#hgl)"':''}>${both(F[m])}</g>`;
+  });
+  h+=`<ellipse cx="0" cy="408" rx="46" ry="7" fill="none" stroke="rgba(24,224,172,.35)"/><ellipse cx="0" cy="408" rx="30" ry="4.5" fill="none" stroke="rgba(24,224,172,.2)"/>`;
+  h+=`<text x="0" y="430" text-anchor="middle" font-size="9.5" font-weight="700" letter-spacing="2" fill="rgba(130,255,224,.7)">${side==='front'?'FRONT':'BACK'}</text></g>`;
+  return h;
+}
+function selMuscle(m){ state.mapSel = state.mapSel===m ? null : m; render(); }
+function setMapRange(r){
+  const ms=mapState();
+  if(r==='month' && !ms.monthOk){ showToast('Month view unlocks after '+ms.monthLeft+' more workout'+(ms.monthLeft===1?'':'s')+' this month'); return; }
+  if(r==='life' && !ms.lifeOk){ showToast('Lifetime view unlocks after '+(ms.lifeLeft?ms.lifeLeft+' more day'+(ms.lifeLeft===1?'':'s')+' of history':'')+(ms.lifeLeft&&ms.lifeWLeft?' and ':'')+(ms.lifeWLeft?ms.lifeWLeft+' more workout'+(ms.lifeWLeft===1?'':'s'):'')); return; }
+  state.mapRange=r; state.mapSel=null; render();
+}
+function renderBodyMap(){
+  const ms=mapState();
+  let r=state.mapRange||'week';
+  if((r==='month'&&!ms.monthOk)||(r==='life'&&!ms.lifeOk)) r='week';
+  const {st,workouts,cardio}=muscleStats(r);
+  const max=Math.max(0,...Object.values(st).map(o=>o.sets)), sel=state.mapSel&&MAP_MUSCLES.includes(state.mapSel)?state.mapSel:null;
+  const label={week:'Past 7 days',month:'Past 30 days',life:'Lifetime'}[r];
+  const tab=(k,t,ok,sub)=>`<div class="holo-tab ${r===k?'on':''} ${ok?'':'lock'}" onclick="setMapRange('${k}')">${t}${sub?`<small>${sub}</small>`:''}</div>`;
+  const trained=MAP_MUSCLES.filter(m=>st[m]).sort((a,b)=>st[b].sets-st[a].sets), rest=MAP_MUSCLES.filter(m=>!st[m]);
+  const info = sel ? (st[sel]
+      ? `<b style="color:var(--accent)">${sel}</b> · ${st[sel].sets} sets over ${st[sel].days} workout${st[sel].days===1?'':'s'} · last trained ${agoText(st[sel].last)}`
+      : `<b>${sel}</b> · not trained in this period`)
+    : (workouts? 'Tap a muscle to see details. Brighter means more sets.' : 'No workouts logged in this period yet.');
+  return `<div class="section-title"><h3>Muscle Map</h3><span class="see-all" style="cursor:default;color:var(--text-faint)">${label}</span></div>
+  <div class="holo-tabs">${tab('week','Week',true,'')}${tab('month','Month',ms.monthOk,ms.monthOk?'':ms.monthLeft+' more workouts')}${tab('life','Lifetime',ms.lifeOk,ms.lifeOk?'':'unlocks later')}</div>
+  <div class="holo"><svg viewBox="0 0 300 438" role="img" aria-label="Body map of trained muscles">
+    <defs><filter id="hgl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${figSVG('front',80,st,max,sel)}${figSVG('back',220,st,max,sel)}</svg></div>
+  <div style="font-size:12.5px;color:var(--text-dim);line-height:1.5;margin:-2px 2px 10px;min-height:19px">${info}</div>
+  <div class="chart-card" style="margin-bottom:14px;padding-top:6px;padding-bottom:6px">
+    ${trained.length?trained.map(m=>`<div class="mrow ${sel===m?'sel':''}" onclick="selMuscle('${m}')"><span class="mn">${m}</span><span class="mb"><i style="width:${Math.round(st[m].sets/max*100)}%"></i></span><span class="mv">${st[m].sets} sets<br>${agoText(st[m].last)}</span></div>`).join(''):'<p style="color:var(--text-faint);font-size:13px;padding:10px 0">Log a workout and the muscles you train will light up here.</p>'}
+    ${trained.length&&rest.length?`<div class="wk-note"><b style="color:var(--text-dim)">Not trained:</b> ${rest.join(', ')}</div>`:''}
+    ${cardio?`<div class="wk-note"><b style="color:var(--text-dim)">Cardio:</b> ${cardio} session${cardio===1?'':'s'}</div>`:''}
+  </div>`;
+}
+
 function renderMuscleCard(){
   const cutoff=dateKey(addDays(today,-30)), tot={};
   allWorkoutEntries().forEach(([k,v])=>{ if(k<cutoff) return; v.exercises.forEach(ex=>{ const m=exMuscle(ex); tot[m]=(tot[m]||0)+ex.sets.length; }); });
@@ -2088,19 +2216,20 @@ function lastSets(name,isCardio){
   return null;
 }
 function syncUserWeight(){ const k=Object.keys(state.weights).sort(); if(k.length) state.user.weight=String(state.weights[k[k.length-1]]); }
-function weightChartData(mode){
-  const keys=Object.keys(state.weights).sort();
-  if(mode==='daily') return keys.slice(-30).map(k=>({v:state.weights[k],label:fmtDate(k).split(', ')[1].slice(0,-5)}));
+function weightWeeks(){
   const wk={};
-  keys.forEach(k=>{
-    const [y,m,d]=k.split('-').map(Number), dt=new Date(y,m-1,d);
-    const ws=addDays(dt,-((dt.getDay()+6)%7)), wkKey=dateKey(ws);
-    (wk[wkKey]||(wk[wkKey]={ws,vals:[]})).vals.push(state.weights[k]);
+  Object.keys(state.weights).sort().forEach(k=>{
+    const dt=parseDateKey(k), ws=addDays(dt,-((dt.getDay()+6)%7)), key=dateKey(ws);
+    (wk[key]||(wk[key]={ws,vals:[]})).vals.push(state.weights[k]);
   });
-  return Object.keys(wk).sort().slice(-12).map(k=>{
+  return Object.keys(wk).sort().map(k=>{
     const o=wk[k], avg=o.vals.reduce((a,b)=>a+b,0)/o.vals.length;
-    return {v:Math.round(avg*10)/10, label:o.ws.getDate()+' '+MONTH_NAMES[o.ws.getMonth()].slice(0,3), n:o.vals.length};
+    return {v:Math.round(avg*10)/10, label:o.ws.getDate()+' '+MONTH_NAMES[o.ws.getMonth()].slice(0,3), n:o.vals.length, key:k};
   });
+}
+function weightChartData(mode){
+  if(mode==='daily') return Object.keys(state.weights).sort().slice(-30).map(k=>({v:state.weights[k],label:fmtDate(k).split(', ')[1].slice(0,-5)}));
+  return weightWeeks().slice(-12);
 }
 function weightChartSVG(mode){
   const pts=weightChartData(mode);
@@ -2115,20 +2244,30 @@ function weightChartSVG(mode){
   for(let i=0;i<=3;i++){ const v=mn+(mx-mn)*i/3, y=Y(v);
     grid+=`<line x1="${L}" x2="${W-R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.07)"/><text x="${L-5}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#7d8087">${v.toFixed(1)}</text>`; }
   const step=Math.max(1,Math.ceil(pts.length/5)); let xl='';
-  pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) xl+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="9.5" fill="#7d8087">${p.label}</text>`; });
+  pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) xl+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${i===pts.length-1?'end':i===0?'start':'middle'}" font-size="9.5" fill="#7d8087">${p.label}</text>`; });
   const showVals=pts.length<=8;
-  const dots=pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5" fill="#18e0ac" stroke="#16181a" stroke-width="1.5"/>`+(showVals?`<text x="${X(i).toFixed(1)}" y="${(Y(p.v)-8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#e8e9ea">${p.v}</text>`:'')).join('');
+  const dots=pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5" fill="#18e0ac" stroke="#16181a" stroke-width="1.5"/>`+(showVals?`<text x="${(X(i)+(i===0?6:i===pts.length-1?-2:0)).toFixed(1)}" y="${(Y(p.v)-8).toFixed(1)}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="10" font-weight="700" fill="#e8e9ea">${p.v}</text>`:'')).join('');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:10px">
     <defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18e0ac" stop-opacity=".28"/><stop offset="1" stop-color="#18e0ac" stop-opacity="0"/></linearGradient></defs>
     ${grid}<path d="${area}" fill="url(#wg)"/><path d="${line}" fill="none" stroke="#18e0ac" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${dots}${xl}</svg>
-    <div style="font-size:10.5px;color:var(--text-faint);font-weight:600;margin-top:2px">${mode==='daily'?'Each entry, last 30':'Weekly average (Mon–Sun), last 12 weeks'} · kg</div>`;
+    <div style="font-size:10.5px;color:var(--text-faint);font-weight:600;margin-top:2px">${mode==='daily'?'Each entry, last 30':'Mon–Sun average, last 12 weeks'} · kg</div>`;
+}
+function weightChartsHTML(){
+  const n=Object.keys(state.weights).length, wk=weightWeeks();
+  const title=t=>`<div style="font-size:12px;font-weight:700;color:var(--text-dim);margin-top:16px">${t}</div>`;
+  let h='';
+  if(n<2) return '<p style="color:var(--text-faint);font-size:12.5px;margin:14px 0 4px;">Log your weight on at least two days to see your graph.</p>';
+  h+=title('Daily weight')+weightChartSVG('daily');
+  if(wk.length>=2){
+    const d=Math.round((wk[wk.length-1].v-wk[wk.length-2].v)*10)/10;
+    h+=title('Weekly average')+weightChartSVG('weekly')+`<div class="wk-note" style="margin-top:4px">This week averages <b style="color:var(--text-dim)">${wk[wk.length-1].v} kg</b> (${d>0?'+':''}${d} kg vs last week). The weekly graph is built automatically from your daily entries, using each week's average so water and food swings don't distort the trend.</div>`;
+  } else h+=`<div class="wk-note">A weekly average graph will appear on its own once you've logged weight in 2 different weeks.</div>`;
+  return h;
 }
 function renderWeightCard(){
   const keys=Object.keys(state.weights).sort();
   const last=keys[keys.length-1], prev=keys[keys.length-2];
   const diff=prev?Math.round((state.weights[last]-state.weights[prev])*10)/10:null;
-  const mode=state.wView||'weekly';
-  const seg=(m,t)=>`<button class="btn ${mode===m?'btn-primary':'btn-ghost'}" style="padding:6px 14px;min-height:0;font-size:12px" onclick="state.wView='${m}';render()">${t}</button>`;
   const list=(state.wAll?keys:keys.slice(-5)).slice().reverse();
   const btnS='width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;';
   return `<div class="chart-card" style="margin-bottom:14px;">
@@ -2137,8 +2276,7 @@ function renderWeightCard(){
       <div><span class="big">${last?state.weights[last]:'—'}</span><span class="unit">kg</span></div>
       ${diff!==null?`<div class="trend-pill">${diff>0?'+':''}${diff} kg since last</div>`:''}
     </div>
-    <div style="display:flex;gap:8px;margin-top:14px">${seg('weekly','Weekly')}${seg('daily','Daily')}</div>
-    ${weightChartSVG(mode)}
+    ${weightChartsHTML()}
     <div style="display:flex;gap:8px;margin-top:14px">
       <div class="field" style="flex:1"><input id="in-weight" type="number" step="0.1" inputmode="decimal" placeholder="Weight (kg)"></div>
       <button class="btn btn-primary" onclick="logWeight()">Log</button>
